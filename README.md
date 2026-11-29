@@ -96,6 +96,14 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/me/password` | Đổi mật khẩu |
 | POST | `/api/me/logout-all` | Đăng xuất khỏi mọi thiết bị |
 
+**Chỉ RECRUITER**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| POST | `/api/companies` | Đăng ký công ty (trạng thái `PENDING`) và trở thành `OWNER` của công ty |
+| GET | `/api/companies/me` | Xem công ty mình đang thuộc, kèm vai trò `myRole` |
+| PUT | `/api/companies/me` | Sửa thông tin công ty (chỉ `OWNER` và `ADMIN` của công ty) |
+
 **Chỉ ADMIN**
 
 | Method | Endpoint | Mô tả |
