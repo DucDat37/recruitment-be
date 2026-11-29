@@ -9,8 +9,9 @@ import java.time.LocalDateTime;
 /**
  * Company as seen by one of its recruiters.
  *
- * @param logoUrl always {@code null} until logo upload is implemented
- * @param myRole  the caller's role in this company
+ * @param logoUrl    always {@code null} until logo upload is implemented
+ * @param reviewNote reason an administrator gave when rejecting or suspending the company; {@code null} otherwise
+ * @param myRole     the caller's role in this company
  */
 public record CompanyResponse(
 		Long id,
@@ -25,6 +26,7 @@ public record CompanyResponse(
 		String sizeRange,
 		CompanyStatus status,
 		LocalDateTime verifiedAt,
+		String reviewNote,
 		LocalDateTime createdAt,
 		MembershipRole myRole
 ) {
@@ -32,6 +34,7 @@ public record CompanyResponse(
 	public static CompanyResponse from(Company company, MembershipRole myRole) {
 		return new CompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getTaxCode(),
 				company.getDescription(), company.getWebsite(), null, company.getAddress(), company.getIndustry(),
-				company.getSizeRange(), company.getStatus(), company.getVerifiedAt(), company.getCreatedAt(), myRole);
+				company.getSizeRange(), company.getStatus(), company.getVerifiedAt(), company.getReviewNote(),
+				company.getCreatedAt(), myRole);
 	}
 }

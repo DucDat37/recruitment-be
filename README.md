@@ -112,6 +112,9 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/admin/categories` | Tạo danh mục nghề (slug tự sinh từ tên) |
 | PUT | `/api/admin/categories/{id}` | Sửa tên và danh mục cha |
 | DELETE | `/api/admin/categories/{id}` | Xóa danh mục không có danh mục con và chưa được tin tuyển dụng nào dùng |
+| GET | `/api/admin/companies` | Danh sách công ty, lọc theo `status` và `q` (tên hoặc mã số thuế), phân trang |
+| GET | `/api/admin/companies/{id}` | Chi tiết công ty, kèm chủ sở hữu và số thành viên |
+| PATCH | `/api/admin/companies/{id}/status` | Duyệt, từ chối, tạm ngưng hoặc mở lại công ty (`VERIFIED`, `REJECTED`, `SUSPENDED`) |
 | POST | `/api/admin/skills` | Tạo kỹ năng (tên được chuẩn hóa, không trùng tên hoặc bí danh) |
 | PUT | `/api/admin/skills/{id}` | Sửa tên và nhóm kỹ năng |
 | DELETE | `/api/admin/skills/{id}` | Xóa kỹ năng chưa được tin tuyển dụng hoặc CV nào dùng |

@@ -108,6 +108,7 @@ public class CompanyService {
 				|| (company.getStatus() == CompanyStatus.VERIFIED && (nameChanged || taxCodeChanged))) {
 			company.setStatus(CompanyStatus.PENDING);
 			company.setVerifiedAt(null);
+			company.setReviewNote(null);
 		}
 		return CompanyResponse.from(company, profile.getMembershipRole());
 	}
