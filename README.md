@@ -86,6 +86,7 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/auth/forgot-password` | Gửi email đặt lại mật khẩu |
 | POST | `/api/auth/reset-password` | Đặt lại mật khẩu bằng token |
 | GET | `/api/categories` | Cây danh mục nghề (tối đa 2 cấp) |
+| GET | `/api/skills?q=&limit=` | Tìm kỹ năng theo tên hoặc bí danh (mặc định 20, tối đa 50) |
 
 **Yêu cầu đăng nhập**
 
@@ -103,6 +104,11 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/admin/categories` | Tạo danh mục nghề (slug tự sinh từ tên) |
 | PUT | `/api/admin/categories/{id}` | Sửa tên và danh mục cha |
 | DELETE | `/api/admin/categories/{id}` | Xóa danh mục không có danh mục con và chưa được tin tuyển dụng nào dùng |
+| POST | `/api/admin/skills` | Tạo kỹ năng (tên được chuẩn hóa, không trùng tên hoặc bí danh) |
+| PUT | `/api/admin/skills/{id}` | Sửa tên và nhóm kỹ năng |
+| DELETE | `/api/admin/skills/{id}` | Xóa kỹ năng chưa được tin tuyển dụng hoặc CV nào dùng |
+| POST | `/api/admin/skills/{id}/aliases` | Thêm bí danh cho kỹ năng |
+| DELETE | `/api/admin/skills/{id}/aliases/{aliasId}` | Xóa bí danh |
 
 ## Định dạng phản hồi thành công
 
@@ -141,7 +147,7 @@ src/main/java/com/example/recruitment/
 ├── common/        Kiểu dùng chung (ApiResponse) và tiện ích (TokenUtils, SlugUtils)
 ├── config/        Cấu hình Security, OpenAPI, AppProperties
 ├── controller/    REST controller
-├── dto/           Request và response (auth, admin, category)
+├── dto/           Request và response (auth, admin, category, skill)
 ├── entity/        Entity JPA và enum
 ├── exception/     ApiException và xử lý lỗi toàn cục
 ├── repository/    Spring Data JPA repository
