@@ -67,6 +67,9 @@ public class Company {
 	@Column(name = "verified_at")
 	private LocalDateTime verifiedAt;
 
+	@Column(name = "review_note", length = 500)
+	private String reviewNote;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;

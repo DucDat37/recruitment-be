@@ -276,4 +276,16 @@ class CompanyServiceTest {
 		assertThat(response.verifiedAt()).isEqualTo(LocalDateTime.of(2026, 11, 1, 9, 0));
 		assertThat(response.sizeRange()).isEqualTo("200-499");
 	}
+
+	@Test
+	void updatingRejectedCompanyClearsReviewNote() {
+		Company rejected = company(CompanyStatus.REJECTED);
+		rejected.setReviewNote("Thiếu giấy phép kinh doanh");
+		givenMember(MembershipRole.OWNER, rejected);
+
+		CompanyResponse response = companyService.updateMine(USER_ID, updateRequest("Công ty ABC", "0101234567"));
+
+		assertThat(response.status()).isEqualTo(CompanyStatus.PENDING);
+		assertThat(response.reviewNote()).isNull();
+	}
 }
