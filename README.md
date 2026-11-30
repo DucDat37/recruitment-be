@@ -103,6 +103,15 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/companies` | Đăng ký công ty (trạng thái `PENDING`) và trở thành `OWNER` của công ty |
 | GET | `/api/companies/me` | Xem công ty mình đang thuộc, kèm vai trò `myRole` |
 | PUT | `/api/companies/me` | Sửa thông tin công ty (chỉ `OWNER` và `ADMIN` của công ty) |
+| GET | `/api/recruiter/profile` | Xem hồ sơ nhà tuyển dụng của mình, kèm công ty đang thuộc |
+| PUT | `/api/recruiter/profile` | Sửa họ tên, chức danh, số điện thoại |
+| GET | `/api/recruiter/companies?q=&limit=` | Tìm công ty đã duyệt theo tên hoặc mã số thuế (tối thiểu 2 ký tự) |
+| POST | `/api/recruiter/join-requests` | Gửi yêu cầu gia nhập công ty đã duyệt |
+| GET | `/api/recruiter/join-requests` | Xem các yêu cầu gia nhập đã gửi |
+| POST | `/api/recruiter/join-requests/{id}/cancel` | Huỷ yêu cầu gia nhập đang chờ duyệt |
+| GET | `/api/companies/me/join-requests` | Danh sách yêu cầu gửi tới công ty (chỉ `OWNER` và `ADMIN` của công ty) |
+| POST | `/api/companies/me/join-requests/{id}/approve` | Chấp nhận yêu cầu, người gửi trở thành `MEMBER` |
+| POST | `/api/companies/me/join-requests/{id}/reject` | Từ chối yêu cầu, có thể kèm lý do |
 
 **Chỉ ADMIN**
 

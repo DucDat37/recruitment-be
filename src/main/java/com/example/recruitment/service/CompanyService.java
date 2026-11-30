@@ -7,14 +7,18 @@ import com.example.recruitment.dto.company.UpdateCompanyRequest;
 import com.example.recruitment.entity.Company;
 import com.example.recruitment.entity.RecruiterProfile;
 import com.example.recruitment.entity.enums.CompanyStatus;
+import com.example.recruitment.entity.enums.JoinRequestStatus;
 import com.example.recruitment.entity.enums.MembershipRole;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.CompanyJoinRequestRepository;
 import com.example.recruitment.repository.CompanyRepository;
 import com.example.recruitment.repository.RecruiterProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 /**
  * Company registration and management for recruiters (UC-09).
@@ -33,6 +37,7 @@ public class CompanyService {
 
 	private final CompanyRepository companyRepository;
 	private final RecruiterProfileRepository recruiterProfileRepository;
+	private final CompanyJoinRequestRepository companyJoinRequestRepository;
 
 	/** Creates a PENDING company and makes the caller its OWNER. */
 	@Transactional
@@ -46,6 +51,10 @@ public class CompanyService {
 		if (companyRepository.existsByTaxCode(taxCode)) {
 			throw taxCodeTaken();
 		}
+
+		// A pending request to join another company is void once the user owns a company (UC-11).
+		companyJoinRequestRepository.updateStatusByUser(userId, JoinRequestStatus.PENDING,
+				JoinRequestStatus.CANCELLED, LocalDateTime.now());
 
 		Company company = new Company(name, uniqueSlug(name, null), taxCode);
 		applyDetails(company, request.description(), request.website(), request.industry(),

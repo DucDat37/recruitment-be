@@ -1,5 +1,6 @@
 package com.example.recruitment.dto.company;
 
+import com.example.recruitment.dto.common.PhoneValidation;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -41,6 +42,7 @@ public record CreateCompanyRequest(
 		String jobTitle,
 
 		@Size(max = 30, message = "Số điện thoại tối đa 30 ký tự")
+		@Pattern(regexp = PhoneValidation.REGEX, message = PhoneValidation.MESSAGE)
 		String phone
 ) {
 }
