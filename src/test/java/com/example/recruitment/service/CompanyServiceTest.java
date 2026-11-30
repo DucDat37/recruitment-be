@@ -6,8 +6,10 @@ import com.example.recruitment.dto.company.UpdateCompanyRequest;
 import com.example.recruitment.entity.Company;
 import com.example.recruitment.entity.RecruiterProfile;
 import com.example.recruitment.entity.enums.CompanyStatus;
+import com.example.recruitment.entity.enums.JoinRequestStatus;
 import com.example.recruitment.entity.enums.MembershipRole;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.CompanyJoinRequestRepository;
 import com.example.recruitment.repository.CompanyRepository;
 import com.example.recruitment.repository.RecruiterProfileRepository;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -40,6 +43,9 @@ class CompanyServiceTest {
 
 	@Mock
 	private RecruiterProfileRepository recruiterProfileRepository;
+
+	@Mock
+	private CompanyJoinRequestRepository companyJoinRequestRepository;
 
 	@InjectMocks
 	private CompanyService companyService;
@@ -287,5 +293,17 @@ class CompanyServiceTest {
 
 		assertThat(response.status()).isEqualTo(CompanyStatus.PENDING);
 		assertThat(response.reviewNote()).isNull();
+	}
+
+	@Test
+	void createCancelsPendingJoinRequestsOfTheCreator() {
+		when(recruiterProfileRepository.existsById(USER_ID)).thenReturn(false);
+		when(companyRepository.existsByTaxCode("0101234567")).thenReturn(false);
+		when(companyRepository.save(any(Company.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		companyService.create(USER_ID, createRequest("Công ty ABC", "0101234567"));
+
+		verify(companyJoinRequestRepository).updateStatusByUser(eq(USER_ID), eq(JoinRequestStatus.PENDING),
+				eq(JoinRequestStatus.CANCELLED), any(LocalDateTime.class));
 	}
 }

@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface CompanyRepository extends JpaRepository<Company, Long> {
 
@@ -51,4 +52,18 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 							  @Param("verifiedAt") LocalDateTime verifiedAt,
 							  @Param("reviewNote") String reviewNote,
 							  @Param("now") LocalDateTime now);
+
+	/**
+	 * Verified companies whose lowercase name matches {@code pattern} (a LIKE pattern escaped with "!"),
+	 * or whose tax code equals {@code taxCode} exactly.
+	 */
+	@Query("""
+			SELECT c FROM Company c
+			WHERE c.status = :status
+			  AND (LOWER(c.name) LIKE :pattern ESCAPE '!' OR c.taxCode = :taxCode)
+			""")
+	List<Company> searchVerified(@Param("status") CompanyStatus status,
+								 @Param("pattern") String pattern,
+								 @Param("taxCode") String taxCode,
+								 Pageable pageable);
 }
