@@ -166,7 +166,7 @@ public class CompanyJoinRequestService {
 		String body = "Xin chào,\n\n" + intro + "\n\n"
 				+ (reason == null ? "" : "Lý do: " + reason + "\n\n")
 				+ "Trân trọng,\nHệ thống tuyển dụng";
-		userRepository.findById(requesterId).ifPresent(user -> emailSender.send(user.getEmail(), subject, body));
+		userRepository.findNotifiableEmail(requesterId).ifPresent(email -> emailSender.send(email, subject, body));
 	}
 
 	/** The caller's profile, which must belong to an OWNER or ADMIN of the company. */

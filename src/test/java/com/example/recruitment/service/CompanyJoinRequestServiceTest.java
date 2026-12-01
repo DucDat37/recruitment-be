@@ -5,11 +5,9 @@ import com.example.recruitment.dto.company.RejectJoinRequestRequest;
 import com.example.recruitment.entity.Company;
 import com.example.recruitment.entity.CompanyJoinRequest;
 import com.example.recruitment.entity.RecruiterProfile;
-import com.example.recruitment.entity.User;
 import com.example.recruitment.entity.enums.CompanyStatus;
 import com.example.recruitment.entity.enums.JoinRequestStatus;
 import com.example.recruitment.entity.enums.MembershipRole;
-import com.example.recruitment.entity.enums.UserRole;
 import com.example.recruitment.exception.ApiException;
 import com.example.recruitment.repository.CompanyJoinRequestRepository;
 import com.example.recruitment.repository.CompanyRepository;
@@ -83,12 +81,6 @@ class CompanyJoinRequestServiceTest {
 		return request;
 	}
 
-	private static User requester() {
-		User user = new User("requester@example.com", "hash", UserRole.RECRUITER);
-		user.setId(REQUESTER_ID);
-		return user;
-	}
-
 	private void givenManagerAndRequest(MembershipRole role, JoinRequestStatus status, CompanyStatus companyStatus) {
 		when(recruiterProfileRepository.findById(MANAGER_ID)).thenReturn(Optional.of(manager(role)));
 		when(joinRequestRepository.findByIdAndCompanyId(REQUEST_ID, COMPANY_ID))
@@ -103,7 +95,7 @@ class CompanyJoinRequestServiceTest {
 		when(joinRequestRepository.updateStatusIfCurrent(any(), any(), any(), any(), any(), any())).thenReturn(1);
 		when(recruiterProfileRepository.save(any(RecruiterProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		when(joinRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(request(JoinRequestStatus.APPROVED)));
-		when(userRepository.findById(REQUESTER_ID)).thenReturn(Optional.of(requester()));
+		when(userRepository.findNotifiableEmail(REQUESTER_ID)).thenReturn(Optional.of("requester@example.com"));
 
 		CompanyJoinRequestResponse response = companyJoinRequestService.approve(MANAGER_ID, REQUEST_ID);
 
@@ -173,7 +165,7 @@ class CompanyJoinRequestServiceTest {
 		rejected.setReviewNote("Hồ sơ chưa đủ");
 		when(joinRequestRepository.updateStatusIfCurrent(any(), any(), any(), any(), any(), any())).thenReturn(1);
 		when(joinRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(rejected));
-		when(userRepository.findById(REQUESTER_ID)).thenReturn(Optional.of(requester()));
+		when(userRepository.findNotifiableEmail(REQUESTER_ID)).thenReturn(Optional.of("requester@example.com"));
 
 		CompanyJoinRequestResponse response = companyJoinRequestService.reject(MANAGER_ID, REQUEST_ID,
 				new RejectJoinRequestRequest("  Hồ sơ chưa đủ  "));
@@ -182,5 +174,18 @@ class CompanyJoinRequestServiceTest {
 		verify(joinRequestRepository).updateStatusIfCurrent(eq(REQUEST_ID), eq(JoinRequestStatus.PENDING),
 				eq(JoinRequestStatus.REJECTED), eq(MANAGER_ID), eq("Hồ sơ chưa đủ"), any());
 		verify(emailSender).send(eq("requester@example.com"), anyString(), contains("Hồ sơ chưa đủ"));
+	}
+
+	@Test
+	void rejectDoesNotEmailRequesterWhoTurnedOffEmails() {
+		givenManagerAndRequest(MembershipRole.OWNER, JoinRequestStatus.PENDING, CompanyStatus.VERIFIED);
+		when(joinRequestRepository.updateStatusIfCurrent(any(), any(), any(), any(), any(), any())).thenReturn(1);
+		when(joinRequestRepository.findById(REQUEST_ID)).thenReturn(Optional.of(request(JoinRequestStatus.REJECTED)));
+		when(userRepository.findNotifiableEmail(REQUESTER_ID)).thenReturn(Optional.empty());
+
+		CompanyJoinRequestResponse response = companyJoinRequestService.reject(MANAGER_ID, REQUEST_ID, null);
+
+		assertThat(response.status()).isEqualTo(JoinRequestStatus.REJECTED);
+		verify(emailSender, never()).send(anyString(), anyString(), anyString());
 	}
 }

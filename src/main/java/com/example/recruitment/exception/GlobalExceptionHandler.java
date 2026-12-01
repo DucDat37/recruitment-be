@@ -3,6 +3,7 @@ package com.example.recruitment.exception;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,6 +29,13 @@ public class GlobalExceptionHandler {
 		}
 		return ResponseEntity.badRequest()
 				.body(new ErrorResponse("VALIDATION_ERROR", "Dữ liệu không hợp lệ", fields));
+	}
+
+	/** Malformed JSON, or a value of the wrong type such as an unknown enum constant. */
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
+		return ResponseEntity.badRequest()
+				.body(new ErrorResponse("INVALID_REQUEST_BODY", "Dữ liệu gửi lên không hợp lệ", null));
 	}
 
 	/** Xử lý trường hợp hai request cùng tạo một email tại cùng thời điểm (vi phạm UNIQUE). */

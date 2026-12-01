@@ -148,7 +148,7 @@ public class AdminCompanyService {
 		return details;
 	}
 
-	/** Emails the owner and admins of the company about the decision. */
+	/** Emails the owner and admins of the company about the decision, except those who turned off emails. */
 	private void notifyMembers(Long companyId, String companyName, CompanyStatus from, CompanyStatus to, String reason) {
 		String subject;
 		String intro;
@@ -169,7 +169,7 @@ public class AdminCompanyService {
 				+ (reason == null ? "" : "Lý do: " + reason + "\n\n")
 				+ "Trân trọng,\nHệ thống tuyển dụng";
 
-		List<String> recipients = recruiterProfileRepository.findMemberEmails(companyId,
+		List<String> recipients = recruiterProfileRepository.findNotifiableMemberEmails(companyId,
 				List.of(MembershipRole.OWNER, MembershipRole.ADMIN));
 		for (String email : recipients) {
 			emailSender.send(email, subject, body);

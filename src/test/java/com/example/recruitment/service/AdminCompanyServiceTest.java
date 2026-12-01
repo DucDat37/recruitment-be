@@ -101,7 +101,7 @@ class AdminCompanyServiceTest {
 	}
 
 	private void givenNoRecipients() {
-		when(recruiterProfileRepository.findMemberEmails(eq(COMPANY_ID), any())).thenReturn(List.of());
+		when(recruiterProfileRepository.findNotifiableMemberEmails(eq(COMPANY_ID), any())).thenReturn(List.of());
 	}
 
 	@Test
@@ -112,7 +112,7 @@ class AdminCompanyServiceTest {
 		when(companyRepository.updateStatusIfCurrent(eq(COMPANY_ID), eq(PENDING), eq(VERIFIED),
 				any(LocalDateTime.class), isNull(), any(LocalDateTime.class))).thenReturn(1);
 		givenOwner();
-		when(recruiterProfileRepository.findMemberEmails(eq(COMPANY_ID), any()))
+		when(recruiterProfileRepository.findNotifiableMemberEmails(eq(COMPANY_ID), any()))
 				.thenReturn(List.of("owner@example.com", "admin@example.com"));
 
 		AdminCompanyResponse response = adminCompanyService.updateStatus(ADMIN_ID, COMPANY_ID,
