@@ -1,7 +1,9 @@
 package com.example.recruitment.repository;
 
 import com.example.recruitment.entity.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -23,4 +25,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 			  AND NOT EXISTS (SELECT n FROM NotificationPreference n WHERE n.userId = u.id AND n.emailEnabled = false)
 			""")
 	Optional<String> findNotifiableEmail(@Param("userId") Long userId);
+
+	/**
+	 * Loads the user and locks its row until the transaction ends ({@code SELECT ... FOR UPDATE}). Used to run
+	 * one user's resume changes one after another, so the default-resume and resume-count rules hold.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT u FROM User u WHERE u.id = :userId")
+	Optional<User> findByIdForUpdate(@Param("userId") Long userId);
 }

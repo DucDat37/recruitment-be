@@ -8,6 +8,9 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -36,6 +39,20 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
 		return ResponseEntity.badRequest()
 				.body(new ErrorResponse("INVALID_REQUEST_BODY", "Dữ liệu gửi lên không hợp lệ", null));
+	}
+
+	/** An uploaded file larger than spring.servlet.multipart.max-file-size (UC-15). */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErrorResponse> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+		return ResponseEntity.badRequest()
+				.body(new ErrorResponse("FILE_TOO_LARGE", "File tải lên vượt quá dung lượng cho phép", null));
+	}
+
+	/** A multipart request without the expected file part, or one that cannot be parsed (UC-15). */
+	@ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+	public ResponseEntity<ErrorResponse> handleBadMultipart(Exception ex) {
+		return ResponseEntity.badRequest()
+				.body(new ErrorResponse("INVALID_RESUME_FILE", "Vui lòng chọn file CV để tải lên.", null));
 	}
 
 	/** Xử lý trường hợp hai request cùng tạo một email tại cùng thời điểm (vi phạm UNIQUE). */
