@@ -113,6 +113,13 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | POST | `/api/companies/me/join-requests/{id}/approve` | Chấp nhận yêu cầu, người gửi trở thành `MEMBER` |
 | POST | `/api/companies/me/join-requests/{id}/reject` | Từ chối yêu cầu, có thể kèm lý do |
 
+**Chỉ CANDIDATE**
+
+| Method | Endpoint | Mô tả |
+|---|---|---|
+| GET | `/api/candidate/profile` | Xem hồ sơ ứng viên của mình (`404 CANDIDATE_PROFILE_NOT_FOUND` nếu chưa tạo) |
+| PUT | `/api/candidate/profile` | Tạo (lần đầu) hoặc sửa họ tên, tiêu đề, số điện thoại, địa chỉ |
+
 **Chỉ ADMIN**
 
 | Method | Endpoint | Mô tả |
