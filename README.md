@@ -119,6 +119,8 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 |---|---|---|
 | GET | `/api/candidate/profile` | Xem hồ sơ ứng viên của mình (`404 CANDIDATE_PROFILE_NOT_FOUND` nếu chưa tạo) |
 | PUT | `/api/candidate/profile` | Tạo (lần đầu) hoặc sửa họ tên, tiêu đề, số điện thoại, địa chỉ |
+| GET | `/api/candidate/preferences` | Xem nguyện vọng việc làm (chưa khai báo thì trả giá trị mặc định) |
+| PUT | `/api/candidate/preferences` | Lưu vị trí mong muốn, nơi làm việc, loại hình, lương tối thiểu, hình thức làm việc |
 
 **Chỉ ADMIN**
 
