@@ -121,7 +121,7 @@ public class JoinRequestService {
 		return JoinRequestResponse.from(cancelled, findCompany(cancelled.getCompanyId()));
 	}
 
-	/** Emails the owner and admins of the company that a new request has arrived. */
+	/** Emails the owner and admins of the company that a new request has arrived, except those who turned off emails. */
 	private void notifyManagers(Company company, CompanyJoinRequest request) {
 		String requesterEmail = userRepository.findById(request.getUserId()).map(User::getEmail).orElse("");
 		String subject = "Có yêu cầu gia nhập công ty " + company.getName();
@@ -129,7 +129,7 @@ public class JoinRequestService {
 				+ ") vừa gửi yêu cầu gia nhập công ty " + company.getName() + ".\n\n"
 				+ "Vui lòng vào mục duyệt yêu cầu gia nhập để xem và xử lý.\n\n"
 				+ "Trân trọng,\nHệ thống tuyển dụng";
-		for (String recipient : recruiterProfileRepository.findMemberEmails(company.getId(),
+		for (String recipient : recruiterProfileRepository.findNotifiableMemberEmails(company.getId(),
 				List.of(MembershipRole.OWNER, MembershipRole.ADMIN))) {
 			emailSender.send(recipient, subject, body);
 		}

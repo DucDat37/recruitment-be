@@ -95,6 +95,10 @@ Server chạy tại `http://localhost:8080`. Swagger UI nằm tại `http://loca
 | GET | `/api/me` | Thông tin tài khoản hiện tại |
 | POST | `/api/me/password` | Đổi mật khẩu |
 | POST | `/api/me/logout-all` | Đăng xuất khỏi mọi thiết bị |
+| GET | `/api/me/notification-settings` | Xem cài đặt thông báo (chưa lưu thì cả ba công tắc đều bật) |
+| PUT | `/api/me/notification-settings` | Bật hoặc tắt thông báo qua email, trong ứng dụng và gợi ý việc làm |
+
+Tắt `emailEnabled` thì không nhận email nghiệp vụ (kết quả duyệt công ty, yêu cầu gia nhập). Email mã xác thực và đặt lại mật khẩu vẫn luôn được gửi.
 
 **Chỉ RECRUITER**
 
@@ -206,6 +210,8 @@ Migration CSDL nằm tại `src/main/resources/db/migration/`.
 ## Trạng thái phát triển
 
 - [x] Giai đoạn 1: xác thực và phân quyền (đã cài đặt, đã kiểm thử đăng ký, xác thực email, đăng nhập và `/api/me`)
-- [ ] Giai đoạn 2 đến 11: chưa bắt đầu
+- [x] Giai đoạn 2: danh mục nghề, kỹ năng, doanh nghiệp, duyệt doanh nghiệp, hồ sơ nhà tuyển dụng (UC-07 đến UC-11)
+- [x] Giai đoạn 3: hồ sơ ứng viên, nguyện vọng việc làm, cài đặt thông báo (UC-12 đến UC-14)
+- [ ] Giai đoạn 4 đến 11: chưa bắt đầu
 
 CORS chỉ cho phép các origin trong `APP_CORS_ALLOWED_ORIGINS` gọi `/api/**`. Khi deploy, đặt biến này và `APP_FRONTEND_URL` bằng domain thật của frontend.

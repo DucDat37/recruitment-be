@@ -92,7 +92,7 @@ class JoinRequestServiceTest {
 		User user = new User("recruiter2@example.com", "hash", UserRole.RECRUITER);
 		user.setId(USER_ID);
 		when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-		when(recruiterProfileRepository.findMemberEmails(eq(COMPANY_ID), any())).thenReturn(List.of("owner@example.com"));
+		when(recruiterProfileRepository.findNotifiableMemberEmails(eq(COMPANY_ID), any())).thenReturn(List.of("owner@example.com"));
 
 		JoinRequestResponse response = joinRequestService.create(USER_ID, createRequest());
 

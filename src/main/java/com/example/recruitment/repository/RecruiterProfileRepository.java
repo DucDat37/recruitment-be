@@ -14,10 +14,14 @@ public interface RecruiterProfileRepository extends JpaRepository<RecruiterProfi
 
 	List<RecruiterProfile> findByCompanyIdIn(Collection<Long> companyIds);
 
-	/** Emails of the members of a company who have one of the given roles. */
+	/**
+	 * Emails of the members of a company who have one of the given roles, leaving out those who turned off email
+	 * notifications (UC-14). A member without a notification_preferences row receives emails.
+	 */
 	@Query("""
 			SELECT u.email FROM RecruiterProfile p, User u
 			WHERE u.id = p.userId AND p.companyId = :companyId AND p.membershipRole IN :roles
+			  AND NOT EXISTS (SELECT n FROM NotificationPreference n WHERE n.userId = u.id AND n.emailEnabled = false)
 			""")
-	List<String> findMemberEmails(@Param("companyId") Long companyId, @Param("roles") Collection<MembershipRole> roles);
+	List<String> findNotifiableMemberEmails(@Param("companyId") Long companyId, @Param("roles") Collection<MembershipRole> roles);
 }
