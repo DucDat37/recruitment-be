@@ -21,6 +21,12 @@ spring:
     # Bắt buộc đặt biến môi trường DB_PASSWORD, không có giá trị mặc định
     password: ${DB_PASSWORD}
 
+  servlet:
+    multipart:
+      # Resume uploads (UC-15): one file of at most 5 MB per request
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   jpa:
     open-in-view: false
     hibernate:
@@ -51,6 +57,20 @@ app:
     verify-ttl-minutes: 15
     max-verify-attempts: 5
     reset-ttl-minutes: 30
+  cloudinary:
+    # Cloudinary account in the form cloudinary://<api_key>:<api_secret>@<cloud_name>.
+    # Optional: without it the app still starts, only the resume APIs answer 503.
+    url: ${CLOUDINARY_URL:}
+  resume:
+    # Keep max-size in step with spring.servlet.multipart.max-file-size
+    max-size: 5MB
+    max-active-per-candidate: 10
+    # Lifetime of the signed link returned by GET /api/candidate/resumes/{id}/file
+    download-url-ttl: 5m
 
 server:
   port: 8080
+  tomcat:
+    # Read (and discard) slightly oversized uploads so the client gets the 400 FILE_TOO_LARGE answer
+    # instead of a reset connection
+    max-swallow-size: 20MB

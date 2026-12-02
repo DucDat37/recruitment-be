@@ -47,6 +47,7 @@ Cấu hình nằm trong `src/main/resources/application.yaml`. Các giá trị n
 | `APP_MAIL_MODE` | `smtp` để gửi email thật, `log` để chỉ ghi nội dung ra console | `smtp` |
 | `APP_FRONTEND_URL` | Địa chỉ frontend, dùng để tạo link trong email xác thực và đặt lại mật khẩu | `http://localhost:5173` |
 | `APP_CORS_ALLOWED_ORIGINS` | Các origin được phép gọi API từ trình duyệt, cách nhau bằng dấu phẩy, không có `/` ở cuối | `http://localhost:5173` |
+| `CLOUDINARY_URL` | Tài khoản Cloudinary lưu file CV, dạng `cloudinary://<api_key>:<api_secret>@<cloud_name>` (lấy ở Settings → API Keys). Gói Free cần bật "Allow delivery of PDF and ZIP files" trong Settings → Security | Trống: app vẫn chạy, chỉ API tải CV và xem CV trả 503 |
 
 Trên IntelliJ, đặt biến môi trường trong **Run → Edit Configurations → Environment variables**, các biến cách nhau bằng dấu chấm phẩy:
 
@@ -125,6 +126,13 @@ Tắt `emailEnabled` thì không nhận email nghiệp vụ (kết quả duyệt
 | PUT | `/api/candidate/profile` | Tạo (lần đầu) hoặc sửa họ tên, tiêu đề, số điện thoại, địa chỉ |
 | GET | `/api/candidate/preferences` | Xem nguyện vọng việc làm (chưa khai báo thì trả giá trị mặc định) |
 | PUT | `/api/candidate/preferences` | Lưu vị trí mong muốn, nơi làm việc, loại hình, lương tối thiểu, hình thức làm việc |
+| POST | `/api/candidate/resumes` | Tải CV lên (`multipart/form-data`, part `file`; PDF hoặc DOCX, tối đa 5 MB, tối đa 10 CV). CV trùng nội dung vẫn lưu, kèm `duplicateOf` |
+| GET | `/api/candidate/resumes?page=&size=` | Danh sách CV, CV mặc định đứng đầu |
+| GET | `/api/candidate/resumes/{id}/file` | Link xem hoặc tải file CV, hết hạn sau 5 phút |
+| PATCH | `/api/candidate/resumes/{id}/default` | Đặt CV mặc định |
+| DELETE | `/api/candidate/resumes/{id}` | Xóa mềm CV; xóa CV mặc định thì CV mới nhất còn lại thành mặc định |
+
+File CV lưu trên Cloudinary ở chế độ riêng tư (không có link công khai), cần biến môi trường `CLOUDINARY_URL`.
 
 **Chỉ ADMIN**
 
@@ -192,7 +200,7 @@ Migration CSDL nằm tại `src/main/resources/db/migration/`.
 
 ## Lưu ý bảo mật
 
-- Không commit mật khẩu database, `JWT_SECRET` hoặc `MAIL_PASSWORD` lên Git. `application.yaml` chỉ đọc các giá trị này từ biến môi trường. Nếu thiếu `DB_PASSWORD` hoặc `JWT_SECRET`, app sẽ không khởi động.
+- Không commit mật khẩu database, `JWT_SECRET`, `MAIL_PASSWORD` hoặc `CLOUDINARY_URL` lên Git. `application.yaml` chỉ đọc các giá trị này từ biến môi trường. Nếu thiếu `DB_PASSWORD` hoặc `JWT_SECRET`, app sẽ không khởi động.
 - Khi `APP_MAIL_MODE=log`, log sẽ chứa link có token xác thực. Chỉ dùng chế độ này khi phát triển.
 
 ## Quy chuẩn Git & Đa Tác Nhân AI (Agent Rules)
@@ -212,6 +220,7 @@ Migration CSDL nằm tại `src/main/resources/db/migration/`.
 - [x] Giai đoạn 1: xác thực và phân quyền (đã cài đặt, đã kiểm thử đăng ký, xác thực email, đăng nhập và `/api/me`)
 - [x] Giai đoạn 2: danh mục nghề, kỹ năng, doanh nghiệp, duyệt doanh nghiệp, hồ sơ nhà tuyển dụng (UC-07 đến UC-11)
 - [x] Giai đoạn 3: hồ sơ ứng viên, nguyện vọng việc làm, cài đặt thông báo (UC-12 đến UC-14)
-- [ ] Giai đoạn 4 đến 11: chưa bắt đầu
+- [x] Giai đoạn 4: quản lý CV, lưu file trên Cloudinary (UC-15 đến UC-18)
+- [ ] Giai đoạn 5 đến 11: chưa bắt đầu
 
 CORS chỉ cho phép các origin trong `APP_CORS_ALLOWED_ORIGINS` gọi `/api/**`. Khi deploy, đặt biến này và `APP_FRONTEND_URL` bằng domain thật của frontend.
