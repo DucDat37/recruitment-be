@@ -16,7 +16,7 @@ spring:
             enable: true
 
   datasource:
-    url: jdbc:mysql://localhost:3306/recruitment_db?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
+    url: ${DB_URL:jdbc:mysql://localhost:3306/recruitment_db?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true}
     username: ${DB_USERNAME:root}
     # Bắt buộc đặt biến môi trường DB_PASSWORD, không có giá trị mặc định
     password: ${DB_PASSWORD}
@@ -69,7 +69,7 @@ app:
     download-url-ttl: 5m
 
 server:
-  port: 8080
+  port: ${PORT:8080}
   tomcat:
     # Read (and discard) slightly oversized uploads so the client gets the 400 FILE_TOO_LARGE answer
     # instead of a reset connection
