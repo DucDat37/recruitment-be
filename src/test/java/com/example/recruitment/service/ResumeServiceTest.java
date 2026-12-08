@@ -5,10 +5,14 @@ import com.example.recruitment.config.AppProperties;
 import com.example.recruitment.dto.resume.ResumeFileResponse;
 import com.example.recruitment.dto.resume.ResumeResponse;
 import com.example.recruitment.dto.resume.ResumeUploadResponse;
+import com.example.recruitment.entity.AiProcessingJob;
 import com.example.recruitment.entity.Resume;
 import com.example.recruitment.entity.User;
+import com.example.recruitment.entity.enums.AiJobStatus;
+import com.example.recruitment.entity.enums.AiTaskType;
 import com.example.recruitment.entity.enums.UserRole;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.AiProcessingJobRepository;
 import com.example.recruitment.repository.ResumeRepository;
 import com.example.recruitment.repository.UserRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -43,6 +47,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -65,6 +70,9 @@ class ResumeServiceTest {
 	private UserRepository userRepository;
 
 	@Mock
+	private AiProcessingJobRepository jobRepository;
+
+	@Mock
 	private CloudinaryStorageService storageService;
 
 	@Mock
@@ -75,8 +83,8 @@ class ResumeServiceTest {
 	@BeforeEach
 	void setUp() {
 		AppProperties.Resume settings = new AppProperties.Resume(DataSize.ofMegabytes(5), 10, Duration.ofMinutes(5));
-		resumeService = new ResumeService(resumeRepository, userRepository, storageService, transactionTemplate,
-				settings, Clock.fixed(NOW, ZONE));
+		resumeService = new ResumeService(resumeRepository, userRepository, jobRepository, storageService,
+				transactionTemplate, settings, Clock.fixed(NOW, ZONE));
 	}
 
 	private void givenTransactionRuns() {
@@ -168,6 +176,28 @@ class ResumeServiceTest {
 	}
 
 	@Test
+	void uploadQueuesParseJobAfterSavingTheResume() {
+		givenActiveCount(0);
+		givenTransactionRuns();
+		givenCandidateLocked();
+		givenNoDuplicate();
+		givenDefault(null);
+		givenSaveAssignsId(5);
+
+		resumeService.upload(CANDIDATE_ID, file("cv.pdf", PDF));
+
+		ArgumentCaptor<AiProcessingJob> job = ArgumentCaptor.forClass(AiProcessingJob.class);
+		InOrder order = inOrder(resumeRepository, jobRepository);
+		order.verify(resumeRepository).saveAndFlush(any(Resume.class));
+		order.verify(jobRepository).save(job.capture());
+		assertThat(job.getValue().getResumeId()).isEqualTo(5L);
+		assertThat(job.getValue().getTaskType()).isEqualTo(AiTaskType.PARSE_RESUME);
+		assertThat(job.getValue().getStatus()).isEqualTo(AiJobStatus.QUEUED);
+		assertThat(job.getValue().getId()).matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+		assertThat(job.getValue().isNew()).isTrue();
+	}
+
+	@Test
 	void duplicateUploadIsSavedAndReportsTheEarlierResume() {
 		givenActiveCount(1);
 		givenTransactionRuns();
@@ -183,6 +213,7 @@ class ResumeServiceTest {
 		assertThat(response.duplicateOf()).isEqualTo(3L);
 		assertThat(response.resume().id()).isEqualTo(6L);
 		assertThat(response.resume().isDefault()).isFalse();
+		verify(jobRepository).save(argThat((AiProcessingJob job) -> job.getResumeId() == 6L));
 	}
 
 	@Test
@@ -253,6 +284,7 @@ class ResumeServiceTest {
 		ArgumentCaptor<String> uploaded = ArgumentCaptor.forClass(String.class);
 		verify(storageService).upload(eq(PDF), uploaded.capture());
 		verify(storageService).deleteQuietly(uploaded.getValue());
+		verifyNoInteractions(jobRepository);
 	}
 
 	@Test

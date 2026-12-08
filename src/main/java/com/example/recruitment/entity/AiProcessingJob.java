@@ -1,0 +1,85 @@
+package com.example.recruitment.entity;
+
+import com.example.recruitment.entity.enums.AiJobStatus;
+import com.example.recruitment.entity.enums.AiTaskType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.springframework.data.domain.Persistable;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+/**
+ * A job in the AI queue {@code ai_processing_jobs} (phase 5). recruitment-be only adds QUEUED jobs; the Python
+ * worker recruitment-ai claims them and writes status, attempts, timestamps and error_message, so those columns are
+ * not mapped here. The rules are in {@code docs/ai-service-contract.md}.
+ *
+ * <p>The id is a UUID assigned here, so the entity implements {@link Persistable}: {@code save()} inserts without
+ * a SELECT first. {@code created_at} is left to the database default, as the contract writes queue timestamps on
+ * the database side.</p>
+ */
+@Entity
+@Table(name = "ai_processing_jobs")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class AiProcessingJob implements Persistable<String> {
+
+	@Id
+	@Column(length = 36)
+	private String id;
+
+	@Column(name = "resume_id", updatable = false)
+	private Long resumeId;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.ENUM)
+	@Column(name = "task_type", nullable = false, updatable = false)
+	private AiTaskType taskType;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.ENUM)
+	@Column(nullable = false)
+	private AiJobStatus status;
+
+	@Column(name = "created_at", insertable = false, updatable = false)
+	private LocalDateTime createdAt;
+
+	@Transient
+	@Getter(AccessLevel.NONE)
+	private boolean newEntity = true;
+
+	private AiProcessingJob(String id, Long resumeId, AiTaskType taskType) {
+		this.id = id;
+		this.resumeId = resumeId;
+		this.taskType = taskType;
+		this.status = AiJobStatus.QUEUED;
+	}
+
+	/** A new QUEUED job for one resume, with a random UUID id. */
+	public static AiProcessingJob queued(Long resumeId, AiTaskType taskType) {
+		return new AiProcessingJob(UUID.randomUUID().toString(), resumeId, taskType);
+	}
+
+	@Override
+	public boolean isNew() {
+		return newEntity;
+	}
+
+	@PostLoad
+	@PostPersist
+	void markNotNew() {
+		this.newEntity = false;
+	}
+}
