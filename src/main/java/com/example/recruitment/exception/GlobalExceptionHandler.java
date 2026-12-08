@@ -8,6 +8,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -39,6 +40,14 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
 		return ResponseEntity.badRequest()
 				.body(new ErrorResponse("INVALID_REQUEST_BODY", "Dữ liệu gửi lên không hợp lệ", null));
+	}
+
+	/** A query or path parameter of the wrong type, such as an unknown enum constant or a non-numeric id. */
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		return ResponseEntity.badRequest()
+				.body(new ErrorResponse("VALIDATION_ERROR", "Dữ liệu không hợp lệ",
+						Map.of(ex.getName(), "Giá trị không hợp lệ")));
 	}
 
 	/** An uploaded file larger than spring.servlet.multipart.max-file-size (UC-15). */
