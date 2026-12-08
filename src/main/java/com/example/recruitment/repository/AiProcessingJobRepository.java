@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AiProcessingJobRepository extends JpaRepository<AiProcessingJob, String> {
 
 	boolean existsByResumeIdAndTaskTypeAndStatus(Long resumeId, AiTaskType taskType, AiJobStatus status);
+
+	boolean existsByJobIdAndTaskTypeAndStatus(Long jobId, AiTaskType taskType, AiJobStatus status);
 }

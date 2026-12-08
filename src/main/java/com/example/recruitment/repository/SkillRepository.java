@@ -29,7 +29,7 @@ public interface SkillRepository extends JpaRepository<Skill, Long> {
 			""")
 	List<Skill> search(@Param("contains") String contains, @Param("prefix") String prefix, Pageable pageable);
 
-	/** Native queries because the JobPosting and Resume entities do not exist yet (UC-23, UC-19). */
+	/** Native queries: written before the Job and Resume entities existed (UC-23, UC-19). */
 	@Query(value = "SELECT COUNT(*) FROM job_skills WHERE skill_id = :skillId", nativeQuery = true)
 	long countJobUsages(@Param("skillId") Long skillId);
 
