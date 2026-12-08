@@ -22,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * A job in the AI queue {@code ai_processing_jobs} (phase 5). recruitment-be only adds QUEUED jobs; the Python
+ * A job in the AI queue {@code ai_processing_jobs} (phases 5 and 6). recruitment-be only adds QUEUED jobs; the Python
  * worker recruitment-ai claims them and writes status, attempts, timestamps and error_message, so those columns are
  * not mapped here. The rules are in {@code docs/ai-service-contract.md}.
  *
@@ -43,6 +43,9 @@ public class AiProcessingJob implements Persistable<String> {
 	@Column(name = "resume_id", updatable = false)
 	private Long resumeId;
 
+	@Column(name = "job_id", updatable = false)
+	private Long jobId;
+
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.ENUM)
 	@Column(name = "task_type", nullable = false, updatable = false)
@@ -60,16 +63,22 @@ public class AiProcessingJob implements Persistable<String> {
 	@Getter(AccessLevel.NONE)
 	private boolean newEntity = true;
 
-	private AiProcessingJob(String id, Long resumeId, AiTaskType taskType) {
+	private AiProcessingJob(String id, Long resumeId, Long jobId, AiTaskType taskType) {
 		this.id = id;
 		this.resumeId = resumeId;
+		this.jobId = jobId;
 		this.taskType = taskType;
 		this.status = AiJobStatus.QUEUED;
 	}
 
 	/** A new QUEUED job for one resume, with a random UUID id. */
 	public static AiProcessingJob queued(Long resumeId, AiTaskType taskType) {
-		return new AiProcessingJob(UUID.randomUUID().toString(), resumeId, taskType);
+		return new AiProcessingJob(UUID.randomUUID().toString(), resumeId, null, taskType);
+	}
+
+	/** A new QUEUED {@code EMBED_JOB} for one job posting (UC-25), with a random UUID id. */
+	public static AiProcessingJob queuedForJob(Long jobId) {
+		return new AiProcessingJob(UUID.randomUUID().toString(), null, jobId, AiTaskType.EMBED_JOB);
 	}
 
 	@Override

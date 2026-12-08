@@ -17,7 +17,11 @@ public interface JobCategoryRepository extends JpaRepository<JobCategory, Long> 
 
 	boolean existsByParentId(Long parentId);
 
-	/** Native query because the Job entity does not exist yet (UC-23). */
+	/** Native query: written before the Job entity existed (UC-23). */
 	@Query(value = "SELECT COUNT(*) FROM jobs WHERE category_id = :categoryId", nativeQuery = true)
 	long countJobsByCategoryId(@Param("categoryId") Long categoryId);
+
+	/** Ids of the children of a root category, used to search a category together with its children (UC-27). */
+	@Query("SELECT c.id FROM JobCategory c WHERE c.parentId = :parentId")
+	List<Long> findChildIds(@Param("parentId") Long parentId);
 }
