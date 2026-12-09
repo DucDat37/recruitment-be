@@ -11,6 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 /** Job postings. Searches with optional filters are in {@link JobSearchRepository}. */
@@ -28,6 +30,15 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 			  AND EXISTS (SELECT c.id FROM Company c WHERE c.id = j.companyId AND c.status = :companyStatus)
 			""")
 	Optional<Job> findVisible(@Param("id") Long id, @Param("status") JobStatus status,
+							  @Param("now") LocalDateTime now, @Param("companyStatus") CompanyStatus companyStatus);
+
+	/** The ids among {@code ids} that anyone may see, with the same rule as {@link #findVisible}. Used to check a batch. */
+	@Query("""
+			SELECT j.id FROM Job j
+			WHERE j.id IN :ids AND j.status = :status AND j.expiresAt > :now
+			  AND EXISTS (SELECT c.id FROM Company c WHERE c.id = j.companyId AND c.status = :companyStatus)
+			""")
+	List<Long> findVisibleIds(@Param("ids") Collection<Long> ids, @Param("status") JobStatus status,
 							  @Param("now") LocalDateTime now, @Param("companyStatus") CompanyStatus companyStatus);
 
 	/** Writes {@code to} on every job still in {@code from} whose {@code expiresAt} has passed. Returns the row count. */
