@@ -61,6 +61,7 @@ public class SecurityConfig {
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/companies", "/api/companies/me", "/api/companies/me/**", "/api/recruiter/**").hasRole("RECRUITER")
 						.requestMatchers("/api/candidate/**").hasRole("CANDIDATE")
+						.requestMatchers("/api/me/recommendations", "/api/me/recommendations/**").hasRole("CANDIDATE")
 						.anyRequest().authenticated())
 				.exceptionHandling(ex -> ex
 						.authenticationEntryPoint((request, response, authException) ->

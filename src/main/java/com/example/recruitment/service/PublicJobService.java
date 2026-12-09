@@ -113,8 +113,14 @@ public class PublicJobService {
 		JobSearchFilter filter = toFilter(request);
 		int size = request.size() <= 0 ? DEFAULT_PAGE_SIZE : Math.min(request.size(), MAX_PAGE_SIZE);
 		Page<Job> result = jobSearchRepository.searchPublic(filter, now(), PageRequest.of(Math.max(request.page(), 0), size));
-		List<Job> jobs = result.getContent();
+		return PageResponse.of(toSummaries(result.getContent()), result);
+	}
 
+	/**
+	 * The public cards of {@code jobs}, in the same order, with skills, company and category (UC-27). Recommendations
+	 * (UC-31) show the same cards.
+	 */
+	List<PublicJobSummaryResponse> toSummaries(List<Job> jobs) {
 		Map<Long, List<JobSkill>> skillsByJob = jobs.isEmpty() ? Map.of()
 				: jobSkillRepository.findByJobIdIn(jobs.stream().map(Job::getId).toList()).stream()
 				.collect(Collectors.groupingBy(JobSkill::getJobId));
@@ -125,7 +131,7 @@ public class PublicJobService {
 		Map<Long, JobCategory> categories = findAll(jobs.stream().map(Job::getCategoryId)
 				.filter(id -> id != null).collect(Collectors.toSet()), categoryRepository::findAllById, JobCategory::getId);
 
-		List<PublicJobSummaryResponse> items = jobs.stream()
+		return jobs.stream()
 				.map(job -> new PublicJobSummaryResponse(job.getId(), job.getSlug(), job.getTitle(),
 						job.getEmploymentType(), job.getWorkplaceType(), job.getExperienceLevel(),
 						job.getMinExperienceMonths(), job.getSalaryMin(), job.getSalaryMax(), job.getSalaryCurrency(),
@@ -134,7 +140,6 @@ public class PublicJobService {
 						skillResponses(skillsByJob.getOrDefault(job.getId(), List.of()), skills),
 						companySummary(companies.get(job.getCompanyId()))))
 				.toList();
-		return PageResponse.of(items, result);
 	}
 
 	/**
