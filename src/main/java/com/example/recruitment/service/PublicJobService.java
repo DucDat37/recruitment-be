@@ -183,7 +183,7 @@ public class PublicJobService {
 	}
 
 	/** Checks the search parameters and turns them into normalized LIKE patterns and id lists. */
-	private JobSearchFilter toFilter(JobSearchRequest request) {
+	JobSearchFilter toFilter(JobSearchRequest request) {
 		List<String> keywordPatterns = List.of();
 		if (request.keyword() != null) {
 			if (request.keyword().length() > MAX_KEYWORD_LENGTH) {
