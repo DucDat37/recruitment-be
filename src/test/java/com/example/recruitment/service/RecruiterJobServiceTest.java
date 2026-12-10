@@ -103,7 +103,7 @@ class RecruiterJobServiceTest {
 		Clock clock = Clock.fixed(NOW.atZone(RecruiterJobService.ZONE).toInstant(), RecruiterJobService.ZONE);
 		service = new RecruiterJobService(jobRepository, jobSkillRepository, jobSearchRepository,
 				recruiterProfileRepository, companyRepository, categoryRepository, skillRepository, aiJobRepository,
-				clock);
+				clock, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
 	}
 
 	// ---------- fixtures

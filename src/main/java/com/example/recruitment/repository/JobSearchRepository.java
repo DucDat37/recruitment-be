@@ -31,11 +31,23 @@ public class JobSearchRepository {
 	 * Jobs anyone may see (UC-27): PUBLISHED, not expired, of a VERIFIED company, newest publication first.
 	 */
 	public Page<Job> searchPublic(JobSearchFilter filter, LocalDateTime now, Pageable pageable) {
+		return searchPublic(filter, now, null, pageable);
+	}
+
+	/**
+	 * The same search. When {@code publishedAfter} is set, only jobs published after that moment are returned (job
+	 * alerts, decision P9-12).
+	 */
+	public Page<Job> searchPublic(JobSearchFilter filter, LocalDateTime now, LocalDateTime publishedAfter,
+								  Pageable pageable) {
 		Query query = new Query()
 				.where("j.status = :published", "published", JobStatus.PUBLISHED)
 				.where("j.expiresAt > :now", "now", now)
 				.where("EXISTS (SELECT c.id FROM Company c WHERE c.id = j.companyId AND c.status = :verified)",
 						"verified", CompanyStatus.VERIFIED);
+		if (publishedAfter != null) {
+			query.where("j.publishedAt > :publishedAfter", "publishedAfter", publishedAfter);
+		}
 		List<String> keywords = filter.keywordPatterns() == null ? List.of() : filter.keywordPatterns();
 		for (int i = 0; i < keywords.size(); i++) {
 			query.where("j.searchText LIKE :keyword" + i + " ESCAPE '!'", "keyword" + i, keywords.get(i));

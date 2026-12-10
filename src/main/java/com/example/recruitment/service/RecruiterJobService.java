@@ -32,6 +32,7 @@ import com.example.recruitment.repository.JobSkillRepository;
 import com.example.recruitment.repository.RecruiterProfileRepository;
 import com.example.recruitment.repository.SkillRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -86,22 +87,25 @@ public class RecruiterJobService {
 	private final SkillRepository skillRepository;
 	private final AiProcessingJobRepository aiJobRepository;
 	private final Clock clock;
+	private final ApplicationEventPublisher eventPublisher;
 
 	@Autowired
 	public RecruiterJobService(JobRepository jobRepository, JobSkillRepository jobSkillRepository,
 							   JobSearchRepository jobSearchRepository,
 							   RecruiterProfileRepository recruiterProfileRepository,
 							   CompanyRepository companyRepository, JobCategoryRepository categoryRepository,
-							   SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository) {
+							   SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository,
+							   ApplicationEventPublisher eventPublisher) {
 		this(jobRepository, jobSkillRepository, jobSearchRepository, recruiterProfileRepository, companyRepository,
-				categoryRepository, skillRepository, aiJobRepository, Clock.system(ZONE));
+				categoryRepository, skillRepository, aiJobRepository, Clock.system(ZONE), eventPublisher);
 	}
 
 	/** For tests: a fixed clock. */
 	RecruiterJobService(JobRepository jobRepository, JobSkillRepository jobSkillRepository,
 						JobSearchRepository jobSearchRepository, RecruiterProfileRepository recruiterProfileRepository,
 						CompanyRepository companyRepository, JobCategoryRepository categoryRepository,
-						SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository, Clock clock) {
+						SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository, Clock clock,
+						ApplicationEventPublisher eventPublisher) {
 		this.jobRepository = jobRepository;
 		this.jobSkillRepository = jobSkillRepository;
 		this.jobSearchRepository = jobSearchRepository;
@@ -110,6 +114,7 @@ public class RecruiterJobService {
 		this.categoryRepository = categoryRepository;
 		this.skillRepository = skillRepository;
 		this.aiJobRepository = aiJobRepository;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -264,13 +269,17 @@ public class RecruiterJobService {
 					"Tin cần ít nhất một kỹ năng bắt buộc trước khi đăng.");
 		}
 		job.setExpiresAt(expiryFor(job, current, requestedExpiry, now));
-		if (job.getPublishedAt() == null) {
+		boolean firstPublish = job.getPublishedAt() == null;
+		if (firstPublish) {
 			job.setPublishedAt(now);
 		}
 		job.setStatus(JobStatus.PUBLISHED);
 		if (!aiJobRepository.existsByJobIdAndTaskTypeAndStatus(job.getId(), AiTaskType.EMBED_JOB,
 				AiJobStatus.QUEUED)) {
 			aiJobRepository.save(AiProcessingJob.queuedForJob(job.getId()));
+		}
+		if (firstPublish) {
+			eventPublisher.publishEvent(new JobPublishedEvent(job.getId(), job.getCompanyId(), job.getTitle()));
 		}
 	}
 

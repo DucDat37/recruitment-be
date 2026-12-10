@@ -32,6 +32,10 @@ public interface CompanyFollowerRepository extends JpaRepository<CompanyFollower
 	List<OpenJobCount> countOpenJobs(@Param("companyIds") Collection<Long> companyIds,
 									 @Param("status") JobStatus status, @Param("now") LocalDateTime now);
 
+	/** The candidates following a company, for the new-job notice (decision P9-5). */
+	@Query("SELECT f.candidateId FROM CompanyFollower f WHERE f.companyId = :companyId")
+	List<Long> findCandidateIdsByCompanyId(@Param("companyId") Long companyId);
+
 	/** One row of {@link #countOpenJobs}. */
 	interface OpenJobCount {
 
