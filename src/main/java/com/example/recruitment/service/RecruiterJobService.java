@@ -361,7 +361,8 @@ public class RecruiterJobService {
 		return job;
 	}
 
-	private static void ensureCanManage(RecruiterProfile profile, Job job) {
+	/** Used by RecruiterApplicationService too: applications follow the access rule of their job. */
+	static void ensureCanManage(RecruiterProfile profile, Job job) {
 		if (!job.getCompanyId().equals(profile.getCompanyId())) {
 			throw jobNotFound();
 		}
@@ -439,7 +440,7 @@ public class RecruiterJobService {
 		return LocalDateTime.now(clock);
 	}
 
-	private static ApiException jobNotFound() {
+	static ApiException jobNotFound() {
 		return new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy tin tuyển dụng.");
 	}
 

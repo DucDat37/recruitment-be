@@ -10,6 +10,7 @@ public record CandidateProfileResponse(
 		String headline,
 		String phone,
 		String address,
+		boolean discoverable,
 		LocalDateTime createdAt,
 		LocalDateTime updatedAt
 ) {

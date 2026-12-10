@@ -58,6 +58,10 @@ public class CloudinaryStorageService {
 	}
 
 	/** Deletes a file, logging instead of failing; used to clean up after a failed save. */
+	/*
+	 * Only called for a file that no row references yet (an upload whose database write failed). Never call it
+	 * for a resume file: applications keep pointing at it through resume_snapshot_key (contract section 9B).
+	 */
 	public void deleteQuietly(String publicId) {
 		if (cloudinary == null) {
 			return;

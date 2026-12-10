@@ -16,6 +16,7 @@ import com.example.recruitment.entity.enums.JobStatus;
 import com.example.recruitment.entity.enums.RecommendationStatus;
 import com.example.recruitment.entity.enums.ResumeParseStatus;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.ApplicationRepository;
 import com.example.recruitment.repository.CandidateJobEventRepository;
 import com.example.recruitment.repository.JobRepository;
 import com.example.recruitment.repository.MatchResultRepository;
@@ -80,13 +81,17 @@ class RecommendationServiceTest {
 	@Mock
 	private PublicJobService publicJobService;
 
+	@Mock
+	private ApplicationRepository applicationRepository;
+
 	private RecommendationService service;
 
 	@BeforeEach
 	void setUp() {
 		Clock clock = Clock.fixed(NOW.atZone(RecruiterJobService.ZONE).toInstant(), RecruiterJobService.ZONE);
 		service = new RecommendationService(resumeRepository, modelVersionRepository, matchResultRepository,
-				batchRepository, itemRepository, jobRepository, eventRepository, publicJobService, clock);
+				batchRepository, itemRepository, jobRepository, eventRepository, publicJobService,
+				applicationRepository, clock);
 	}
 
 	@Test

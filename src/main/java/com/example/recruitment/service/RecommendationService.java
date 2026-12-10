@@ -17,6 +17,7 @@ import com.example.recruitment.entity.enums.JobStatus;
 import com.example.recruitment.entity.enums.RecommendationStatus;
 import com.example.recruitment.entity.enums.ResumeParseStatus;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.ApplicationRepository;
 import com.example.recruitment.repository.CandidateJobEventRepository;
 import com.example.recruitment.repository.JobRepository;
 import com.example.recruitment.repository.MatchResultRepository;
@@ -34,8 +35,10 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -46,6 +49,9 @@ import java.util.stream.Collectors;
  * shown while it is fresh. A new batch is written only when it is stale: another model made it, the resume has newer
  * scores, one of its jobs is no longer visible, or the candidate has dismissed one of them. Older batches stay as
  * history.</p>
+ *
+ * <p>Jobs the candidate has applied to are left out (decision P8-4): a new batch does not take them, and a batch
+ * written before the application hides them when it is read. Items keep their stored rank.</p>
  */
 @Service
 public class RecommendationService {
@@ -65,6 +71,7 @@ public class RecommendationService {
 	private final JobRepository jobRepository;
 	private final CandidateJobEventRepository eventRepository;
 	private final PublicJobService publicJobService;
+	private final ApplicationRepository applicationRepository;
 	private final Clock clock;
 
 	@Autowired
@@ -72,9 +79,11 @@ public class RecommendationService {
 								 MatchResultRepository matchResultRepository,
 								 RecommendationBatchRepository batchRepository,
 								 RecommendationItemRepository itemRepository, JobRepository jobRepository,
-								 CandidateJobEventRepository eventRepository, PublicJobService publicJobService) {
+								 CandidateJobEventRepository eventRepository, PublicJobService publicJobService,
+								 ApplicationRepository applicationRepository) {
 		this(resumeRepository, modelVersionRepository, matchResultRepository, batchRepository, itemRepository,
-				jobRepository, eventRepository, publicJobService, Clock.system(RecruiterJobService.ZONE));
+				jobRepository, eventRepository, publicJobService, applicationRepository,
+				Clock.system(RecruiterJobService.ZONE));
 	}
 
 	/** For tests: a fixed clock. */
@@ -82,7 +91,7 @@ public class RecommendationService {
 						  MatchResultRepository matchResultRepository, RecommendationBatchRepository batchRepository,
 						  RecommendationItemRepository itemRepository, JobRepository jobRepository,
 						  CandidateJobEventRepository eventRepository, PublicJobService publicJobService,
-						  Clock clock) {
+						  ApplicationRepository applicationRepository, Clock clock) {
 		this.resumeRepository = resumeRepository;
 		this.modelVersionRepository = modelVersionRepository;
 		this.matchResultRepository = matchResultRepository;
@@ -91,6 +100,7 @@ public class RecommendationService {
 		this.jobRepository = jobRepository;
 		this.eventRepository = eventRepository;
 		this.publicJobService = publicJobService;
+		this.applicationRepository = applicationRepository;
 		this.clock = clock;
 	}
 
@@ -163,9 +173,13 @@ public class RecommendationService {
 		return batch;
 	}
 
-	/** Builds the response of a batch. Every job of a fresh batch is visible, so every card can be built. */
+	/**
+	 * Builds the response of a batch. Every job of a fresh batch is visible, so every card can be built. Jobs the
+	 * candidate has applied to since the batch was written are hidden (decision P8-4).
+	 */
 	private RecommendationListResponse ready(RecommendationBatch batch, Resume resume) {
-		List<RecommendationItem> items = itemRepository.findByBatchIdOrderByRankNoAsc(batch.getId());
+		List<RecommendationItem> items = withoutAppliedJobs(batch.getCandidateId(),
+				itemRepository.findByBatchIdOrderByRankNoAsc(batch.getId()));
 		Map<Long, Job> jobs = jobRepository.findAllById(items.stream().map(RecommendationItem::getJobId).toList())
 				.stream()
 				.collect(Collectors.toMap(Job::getId, Function.identity()));
@@ -182,8 +196,20 @@ public class RecommendationService {
 				resumeRef(resume), responses);
 	}
 
-	/** The reason stored with an item: the skills in common and the required skills that are missing. */
-	private static RecommendationReason reasonOf(MatchResult match) {
+	private List<RecommendationItem> withoutAppliedJobs(Long candidateId, List<RecommendationItem> items) {
+		if (items.isEmpty()) {
+			return items;
+		}
+		Set<Long> applied = new HashSet<>(applicationRepository.findAppliedJobIds(candidateId,
+				items.stream().map(RecommendationItem::getJobId).toList()));
+		return applied.isEmpty() ? items : items.stream().filter(item -> !applied.contains(item.getJobId())).toList();
+	}
+
+	/**
+	 * The reason of a match: the skills in common and the required skills that are missing. Stored with a
+	 * recommendation item, and shown to recruiters for an application (RecruiterApplicationService).
+	 */
+	static RecommendationReason reasonOf(MatchResult match) {
 		List<Map<String, Object>> matched = skillEntries(match.getExplanation(), "matchedSkills");
 		List<Map<String, Object>> missing = skillEntries(match.getExplanation(), "missingSkills");
 		List<String> matchedNames = matched.stream()

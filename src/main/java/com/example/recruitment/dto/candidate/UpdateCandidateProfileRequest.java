@@ -5,7 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Payload for creating or replacing the caller's candidate profile. Blank optional fields are stored as null. */
+/**
+ * Payload for creating or replacing the caller's candidate profile. Blank optional fields are stored as null.
+ * A null {@code discoverable} keeps the stored value.
+ */
 public record UpdateCandidateProfileRequest(
 		@NotBlank(message = "Họ tên không được để trống")
 		@Size(max = 150, message = "Họ tên tối đa 150 ký tự")
@@ -19,6 +22,8 @@ public record UpdateCandidateProfileRequest(
 		String phone,
 
 		@Size(max = 250, message = "Địa chỉ tối đa 250 ký tự")
-		String address
+		String address,
+
+		Boolean discoverable
 ) {
 }
