@@ -88,7 +88,7 @@ class CandidateProfileServiceTest {
 		givenUser();
 
 		CandidateProfileResponse response = candidateProfileService.upsertMine(USER_ID,
-				new UpdateCandidateProfileRequest("  Lê Thị D  ", " Java Developer ", "0987 654 321", null));
+				new UpdateCandidateProfileRequest("  Lê Thị D  ", " Java Developer ", "0987 654 321", null, null));
 
 		ArgumentCaptor<CandidateProfile> saved = ArgumentCaptor.forClass(CandidateProfile.class);
 		verify(candidateProfileRepository).saveAndFlush(saved.capture());
@@ -98,6 +98,7 @@ class CandidateProfileServiceTest {
 		assertThat(saved.getValue().getHeadline()).isEqualTo("Java Developer");
 		assertThat(saved.getValue().getPhone()).isEqualTo("0987 654 321");
 		assertThat(saved.getValue().getAddress()).isNull();
+		assertThat(saved.getValue().isDiscoverable()).isFalse();
 		assertThat(response.email()).isEqualTo("candidate1@example.com");
 	}
 
@@ -109,7 +110,7 @@ class CandidateProfileServiceTest {
 		givenUser();
 
 		CandidateProfileResponse response = candidateProfileService.upsertMine(USER_ID,
-				new UpdateCandidateProfileRequest("Lê Thị E", "  ", "", null));
+				new UpdateCandidateProfileRequest("Lê Thị E", "  ", "", null, null));
 
 		verify(candidateProfileRepository).saveAndFlush(existing);
 		assertThat(existing.getFullName()).isEqualTo("Lê Thị E");
@@ -117,5 +118,34 @@ class CandidateProfileServiceTest {
 		assertThat(existing.getPhone()).isNull();
 		assertThat(existing.getAddress()).isNull();
 		assertThat(response.fullName()).isEqualTo("Lê Thị E");
+	}
+
+	@Test
+	void upsertMineSetsDiscoverableWhenProvided() {
+		CandidateProfile existing = existingProfile();
+		when(candidateProfileRepository.findById(USER_ID)).thenReturn(Optional.of(existing));
+		givenSaveReturnsArgument();
+		givenUser();
+
+		CandidateProfileResponse response = candidateProfileService.upsertMine(USER_ID,
+				new UpdateCandidateProfileRequest("Lê Thị D", null, null, null, true));
+
+		assertThat(existing.isDiscoverable()).isTrue();
+		assertThat(response.discoverable()).isTrue();
+	}
+
+	@Test
+	void upsertMineKeepsDiscoverableWhenOmitted() {
+		CandidateProfile existing = existingProfile();
+		existing.setDiscoverable(true);
+		when(candidateProfileRepository.findById(USER_ID)).thenReturn(Optional.of(existing));
+		givenSaveReturnsArgument();
+		givenUser();
+
+		CandidateProfileResponse response = candidateProfileService.upsertMine(USER_ID,
+				new UpdateCandidateProfileRequest("Lê Thị D", null, null, null, null));
+
+		assertThat(existing.isDiscoverable()).isTrue();
+		assertThat(response.discoverable()).isTrue();
 	}
 }

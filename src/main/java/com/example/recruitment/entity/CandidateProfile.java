@@ -47,6 +47,9 @@ public class CandidateProfile implements Persistable<Long> {
 	@Column(length = 250)
 	private String address;
 
+	@Column(name = "discoverable", nullable = false)
+	private boolean discoverable;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;

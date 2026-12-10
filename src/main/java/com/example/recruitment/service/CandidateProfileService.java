@@ -32,8 +32,8 @@ public class CandidateProfileService {
 	}
 
 	/**
-	 * Creates the profile on the first call and replaces every editable field afterwards. Flushes before building
-	 * the response so that the timestamps reflect the saved row.
+	 * Creates the profile on the first call and replaces every editable field afterwards. A null discoverable
+	 * keeps the stored value. Flushes before building the response so that the timestamps reflect the saved row.
 	 */
 	@Transactional
 	public CandidateProfileResponse upsertMine(Long userId, UpdateCandidateProfileRequest request) {
@@ -44,6 +44,9 @@ public class CandidateProfileService {
 		profile.setHeadline(trimToNull(request.headline()));
 		profile.setPhone(trimToNull(request.phone()));
 		profile.setAddress(trimToNull(request.address()));
+		if (request.discoverable() != null) {
+			profile.setDiscoverable(request.discoverable());
+		}
 		return toResponse(candidateProfileRepository.saveAndFlush(profile));
 	}
 
@@ -51,8 +54,8 @@ public class CandidateProfileService {
 		User user = userRepository.findById(profile.getUserId())
 				.orElseThrow(() -> new IllegalStateException("Candidate profile " + profile.getUserId() + " has no user"));
 		return new CandidateProfileResponse(profile.getUserId(), user.getEmail(), profile.getFullName(),
-				profile.getHeadline(), profile.getPhone(), profile.getAddress(), profile.getCreatedAt(),
-				profile.getUpdatedAt());
+				profile.getHeadline(), profile.getPhone(), profile.getAddress(), profile.isDiscoverable(),
+				profile.getCreatedAt(), profile.getUpdatedAt());
 	}
 
 	private static String trimToNull(String value) {
