@@ -32,6 +32,7 @@ import com.example.recruitment.repository.JobSearchRepository;
 import com.example.recruitment.repository.JobSkillRepository;
 import com.example.recruitment.repository.RecruiterProfileRepository;
 import com.example.recruitment.repository.SkillRepository;
+import com.example.recruitment.repository.SystemSettingRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,9 +102,12 @@ class RecruiterJobServiceTest {
 	@BeforeEach
 	void setUp() {
 		Clock clock = Clock.fixed(NOW.atZone(RecruiterJobService.ZONE).toInstant(), RecruiterJobService.ZONE);
+		// No rows in system_settings, so the defaults apply: 30 days by default, 90 days at most.
+		SystemSettingService systemSettings = new SystemSettingService(
+				org.mockito.Mockito.mock(SystemSettingRepository.class), org.mockito.Mockito.mock(AuditLogService.class));
 		service = new RecruiterJobService(jobRepository, jobSkillRepository, jobSearchRepository,
 				recruiterProfileRepository, companyRepository, categoryRepository, skillRepository, aiJobRepository,
-				clock, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
+				systemSettings, clock, org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class));
 	}
 
 	// ---------- fixtures

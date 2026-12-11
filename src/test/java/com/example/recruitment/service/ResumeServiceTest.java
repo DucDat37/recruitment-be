@@ -14,6 +14,7 @@ import com.example.recruitment.entity.enums.UserRole;
 import com.example.recruitment.exception.ApiException;
 import com.example.recruitment.repository.AiProcessingJobRepository;
 import com.example.recruitment.repository.ResumeRepository;
+import com.example.recruitment.repository.SystemSettingRepository;
 import com.example.recruitment.repository.UserRepository;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,9 +83,12 @@ class ResumeServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		AppProperties.Resume settings = new AppProperties.Resume(DataSize.ofMegabytes(5), 10, Duration.ofMinutes(5));
+		AppProperties.Resume settings = new AppProperties.Resume(Duration.ofMinutes(5));
+		// No rows in system_settings, so the defaults apply: 5 MB per file and 10 active CVs.
+		SystemSettingService systemSettings = new SystemSettingService(
+				org.mockito.Mockito.mock(SystemSettingRepository.class), org.mockito.Mockito.mock(AuditLogService.class));
 		resumeService = new ResumeService(resumeRepository, userRepository, jobRepository, storageService,
-				transactionTemplate, settings, Clock.fixed(NOW, ZONE));
+				transactionTemplate, settings, systemSettings, Clock.fixed(NOW, ZONE));
 	}
 
 	private void givenTransactionRuns() {

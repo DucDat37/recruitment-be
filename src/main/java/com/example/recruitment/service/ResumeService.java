@@ -8,6 +8,7 @@ import com.example.recruitment.dto.resume.ResumeUploadResponse;
 import com.example.recruitment.entity.AiProcessingJob;
 import com.example.recruitment.entity.Resume;
 import com.example.recruitment.entity.enums.AiTaskType;
+import com.example.recruitment.entity.enums.SystemSettingKey;
 import com.example.recruitment.exception.ApiException;
 import com.example.recruitment.repository.AiProcessingJobRepository;
 import com.example.recruitment.repository.ResumeRepository;
@@ -55,26 +56,29 @@ public class ResumeService {
 	private final CloudinaryStorageService storageService;
 	private final TransactionTemplate transactionTemplate;
 	private final AppProperties.Resume settings;
+	private final SystemSettingService systemSettingService;
 	private final Clock clock;
 
 	@Autowired
 	public ResumeService(ResumeRepository resumeRepository, UserRepository userRepository,
 						 AiProcessingJobRepository jobRepository, CloudinaryStorageService storageService,
-						 TransactionTemplate transactionTemplate, AppProperties properties) {
-		this(resumeRepository, userRepository, jobRepository, storageService, transactionTemplate, properties.resume(),
+						 TransactionTemplate transactionTemplate, AppProperties properties,
+						 SystemSettingService systemSettingService) {
+		this(resumeRepository, userRepository, jobRepository, storageService, transactionTemplate, properties.resume(), systemSettingService,
 				Clock.systemDefaultZone());
 	}
 
 	/** For tests: fixed settings and clock. */
 	ResumeService(ResumeRepository resumeRepository, UserRepository userRepository,
 				  AiProcessingJobRepository jobRepository, CloudinaryStorageService storageService, TransactionTemplate transactionTemplate,
-				  AppProperties.Resume settings, Clock clock) {
+				  AppProperties.Resume settings, SystemSettingService systemSettingService, Clock clock) {
 		this.resumeRepository = resumeRepository;
 		this.userRepository = userRepository;
 		this.jobRepository = jobRepository;
 		this.storageService = storageService;
 		this.transactionTemplate = transactionTemplate;
 		this.settings = settings;
+		this.systemSettingService = systemSettingService;
 		this.clock = clock;
 	}
 
@@ -180,12 +184,12 @@ public class ResumeService {
 		if (file == null || file.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RESUME_FILE", "Vui lòng chọn file CV để tải lên.");
 		}
-		if (file.getSize() > settings.maxSize().toBytes()) {
+		if (file.getSize() > maxFileSizeMb() * 1024L * 1024L) {
 			throw fileTooLarge();
 		}
 		try {
 			byte[] content = file.getBytes();
-			if (content.length > settings.maxSize().toBytes()) {
+			if (content.length > maxFileSizeMb() * 1024L * 1024L) {
 				throw fileTooLarge();
 			}
 			return content;
@@ -196,11 +200,15 @@ public class ResumeService {
 
 	private ApiException fileTooLarge() {
 		return new ApiException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE",
-				"File CV vượt quá dung lượng cho phép (tối đa " + settings.maxSize().toMegabytes() + " MB).");
+				"File CV vượt quá dung lượng cho phép (tối đa " + maxFileSizeMb() + " MB).");
+	}
+
+	private int maxFileSizeMb() {
+		return systemSettingService.intValue(SystemSettingKey.MAX_RESUME_FILE_SIZE_MB);
 	}
 
 	private void ensureBelowLimit(Long candidateId) {
-		int max = settings.maxActivePerCandidate();
+		int max = systemSettingService.intValue(SystemSettingKey.MAX_ACTIVE_RESUMES);
 		if (resumeRepository.countByCandidateIdAndDeletedAtIsNull(candidateId) >= max) {
 			throw new ApiException(HttpStatus.CONFLICT, "RESUME_LIMIT_REACHED",
 					"Bạn chỉ được lưu tối đa " + max + " CV. Hãy xóa bớt CV cũ trước khi tải CV mới.");
