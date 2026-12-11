@@ -1,7 +1,6 @@
 package com.example.recruitment.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.util.unit.DataSize;
 
 import java.time.Duration;
 import java.util.List;
@@ -25,7 +24,7 @@ public record AppProperties(String frontendUrl, Cors cors, Jwt jwt, Auth auth, C
 	public record Cloudinary(String url) {
 	}
 
-	/** Resume upload rules (UC-15 to UC-18). */
-	public record Resume(DataSize maxSize, int maxActivePerCandidate, Duration downloadUrlTtl) {
+	/** Resume download rules (UC-15 to UC-18). Upload limits are system settings (UC-47). */
+	public record Resume(Duration downloadUrlTtl) {
 	}
 }

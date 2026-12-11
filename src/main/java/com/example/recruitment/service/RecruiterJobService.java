@@ -22,6 +22,7 @@ import com.example.recruitment.entity.enums.AiJobStatus;
 import com.example.recruitment.entity.enums.AiTaskType;
 import com.example.recruitment.entity.enums.CompanyStatus;
 import com.example.recruitment.entity.enums.JobStatus;
+import com.example.recruitment.entity.enums.SystemSettingKey;
 import com.example.recruitment.exception.ApiException;
 import com.example.recruitment.repository.AiProcessingJobRepository;
 import com.example.recruitment.repository.CompanyRepository;
@@ -71,8 +72,6 @@ public class RecruiterJobService {
 	/** Time zone of every DATETIME column (see the contract): the job dates are compared with it. */
 	static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	static final int MAX_PAGE_SIZE = 50;
-	static final int DEFAULT_PUBLISH_DAYS = 30;
-	static final int MAX_PUBLISH_DAYS = 90;
 	/** Column length of jobs.slug is 240: the title part leaves room for "-" and the id. */
 	private static final int SLUG_TITLE_MAX_LENGTH = 200;
 	private static final BigDecimal DEFAULT_WEIGHT = new BigDecimal("1.00");
@@ -87,6 +86,7 @@ public class RecruiterJobService {
 	private final SkillRepository skillRepository;
 	private final AiProcessingJobRepository aiJobRepository;
 	private final Clock clock;
+	private final SystemSettingService systemSettingService;
 	private final ApplicationEventPublisher eventPublisher;
 
 	@Autowired
@@ -95,16 +95,18 @@ public class RecruiterJobService {
 							   RecruiterProfileRepository recruiterProfileRepository,
 							   CompanyRepository companyRepository, JobCategoryRepository categoryRepository,
 							   SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository,
+							   SystemSettingService systemSettingService,
 							   ApplicationEventPublisher eventPublisher) {
 		this(jobRepository, jobSkillRepository, jobSearchRepository, recruiterProfileRepository, companyRepository,
-				categoryRepository, skillRepository, aiJobRepository, Clock.system(ZONE), eventPublisher);
+				categoryRepository, skillRepository, aiJobRepository, systemSettingService, Clock.system(ZONE), eventPublisher);
 	}
 
 	/** For tests: a fixed clock. */
 	RecruiterJobService(JobRepository jobRepository, JobSkillRepository jobSkillRepository,
 						JobSearchRepository jobSearchRepository, RecruiterProfileRepository recruiterProfileRepository,
 						CompanyRepository companyRepository, JobCategoryRepository categoryRepository,
-						SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository, Clock clock,
+						SkillRepository skillRepository, AiProcessingJobRepository aiJobRepository,
+						SystemSettingService systemSettingService, Clock clock,
 						ApplicationEventPublisher eventPublisher) {
 		this.jobRepository = jobRepository;
 		this.jobSkillRepository = jobSkillRepository;
@@ -115,6 +117,7 @@ public class RecruiterJobService {
 		this.skillRepository = skillRepository;
 		this.aiJobRepository = aiJobRepository;
 		this.eventPublisher = eventPublisher;
+		this.systemSettingService = systemSettingService;
 		this.clock = clock;
 	}
 
@@ -284,21 +287,22 @@ public class RecruiterJobService {
 	}
 
 	/**
-	 * The requested expiry if it is in the next {@value #MAX_PUBLISH_DAYS} days. Without one: the current expiry of a
-	 * paused job that has not passed yet, otherwise {@value #DEFAULT_PUBLISH_DAYS} days from now.
+	 * The requested expiry if it is within the maximum publish days (system setting). Without one: the current expiry of a
+	 * paused job that has not passed yet, otherwise the default publish days (system setting) from now.
 	 */
-	private static LocalDateTime expiryFor(Job job, JobStatus current, LocalDateTime requested, LocalDateTime now) {
+	private LocalDateTime expiryFor(Job job, JobStatus current, LocalDateTime requested, LocalDateTime now) {
 		if (requested != null) {
-			if (!requested.isAfter(now) || requested.isAfter(now.plusDays(MAX_PUBLISH_DAYS))) {
+			int maxDays = systemSettingService.intValue(SystemSettingKey.MAX_JOB_PUBLISH_DAYS);
+			if (!requested.isAfter(now) || requested.isAfter(now.plusDays(maxDays))) {
 				throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_EXPIRES_AT",
-						"Hạn đăng tin phải sau thời điểm hiện tại và không quá " + MAX_PUBLISH_DAYS + " ngày.");
+						"Hạn đăng tin phải sau thời điểm hiện tại và không quá " + maxDays + " ngày.");
 			}
 			return requested;
 		}
 		if (current == JobStatus.PAUSED && job.getExpiresAt() != null && job.getExpiresAt().isAfter(now)) {
 			return job.getExpiresAt();
 		}
-		return now.plusDays(DEFAULT_PUBLISH_DAYS);
+		return now.plusDays(systemSettingService.intValue(SystemSettingKey.DEFAULT_JOB_PUBLISH_DAYS));
 	}
 
 	private static void ensureTransition(boolean allowed, JobStatus current, String actionName) {

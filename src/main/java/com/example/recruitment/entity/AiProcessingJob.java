@@ -23,8 +23,9 @@ import java.util.UUID;
 
 /**
  * A job in the AI queue {@code ai_processing_jobs} (phases 5 and 6). recruitment-be only adds QUEUED jobs; the Python
- * worker recruitment-ai claims them and writes status, attempts, timestamps and error_message, so those columns are
- * not mapped here. The rules are in {@code docs/ai-service-contract.md}.
+ * worker recruitment-ai claims them and writes status, attempts, timestamps and error_message. The columns that the
+ * worker writes are mapped read-only here, so entity saves never change them. The rules are in
+ * {@code docs/ai-service-contract.md}. The admin retry (UC-49) updates these columns with a native query.
  *
  * <p>The id is a UUID assigned here, so the entity implements {@link Persistable}: {@code save()} inserts without
  * a SELECT first. {@code created_at} is left to the database default, as the contract writes queue timestamps on
@@ -56,8 +57,23 @@ public class AiProcessingJob implements Persistable<String> {
 	@Column(nullable = false)
 	private AiJobStatus status;
 
+	@Column(nullable = false, insertable = false, updatable = false)
+	private int attempts;
+
+	@Column(name = "max_attempts", nullable = false, insertable = false, updatable = false)
+	private int maxAttempts;
+
+	@Column(name = "error_message", columnDefinition = "TEXT", insertable = false, updatable = false)
+	private String errorMessage;
+
 	@Column(name = "created_at", insertable = false, updatable = false)
 	private LocalDateTime createdAt;
+
+	@Column(name = "started_at", insertable = false, updatable = false)
+	private LocalDateTime startedAt;
+
+	@Column(name = "completed_at", insertable = false, updatable = false)
+	private LocalDateTime completedAt;
 
 	@Transient
 	@Getter(AccessLevel.NONE)
