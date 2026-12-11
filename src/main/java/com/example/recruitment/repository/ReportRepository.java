@@ -19,4 +19,7 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 			WHERE (:status IS NULL OR r.status = :status)
 			""")
 	Page<Report> search(@Param("status") ReportStatus status, Pageable pageable);
+
+	/** Reports in one status, for the admin dashboard (UC-52). */
+	long countByStatus(ReportStatus status);
 }

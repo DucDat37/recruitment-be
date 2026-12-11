@@ -66,4 +66,8 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 								 @Param("pattern") String pattern,
 								 @Param("taxCode") String taxCode,
 								 Pageable pageable);
+
+	/** Companies per status, for the admin dashboard (UC-52). */
+	@Query("SELECT c.status, COUNT(c) FROM Company c GROUP BY c.status")
+	List<Object[]> countByStatus();
 }

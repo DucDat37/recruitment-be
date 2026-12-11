@@ -1,5 +1,6 @@
 package com.example.recruitment.repository;
 
+import org.springframework.data.domain.Pageable;
 import com.example.recruitment.entity.Job;
 import com.example.recruitment.entity.enums.CompanyStatus;
 import com.example.recruitment.entity.enums.JobStatus;
@@ -48,4 +49,55 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 			WHERE j.status = :from AND j.expiresAt <= :now
 			""")
 	int expire(@Param("from") JobStatus from, @Param("to") JobStatus to, @Param("now") LocalDateTime now);
+
+	/**
+	 * A job candidates can see: published, not expired, and from a verified company (plan P11-9). Used by the public
+	 * statistics and by the open-job counts.
+	 */
+	String OPEN_JOB = "j.status = com.example.recruitment.entity.enums.JobStatus.PUBLISHED AND j.expiresAt > :now "
+			+ "AND j.companyId IN (SELECT c.id FROM Company c "
+			+ "WHERE c.status = com.example.recruitment.entity.enums.CompanyStatus.VERIFIED)";
+
+	/** Jobs per status, for the admin dashboard (UC-52). */
+	@Query("SELECT j.status, COUNT(j) FROM Job j GROUP BY j.status")
+	List<Object[]> countByStatus();
+
+	/** Jobs per status of one recruiter's own postings (UC-52). */
+	@Query("SELECT j.status, COUNT(j) FROM Job j WHERE j.createdBy = :userId GROUP BY j.status")
+	List<Object[]> countByStatusForCreator(@Param("userId") Long userId);
+
+	/** The newest postings of one recruiter, for the recruiter dashboard. */
+	List<Job> findTop20ByCreatedByOrderByCreatedAtDesc(Long createdBy);
+
+	@Query("SELECT COUNT(j) FROM Job j WHERE " + OPEN_JOB)
+	long countOpen(@Param("now") LocalDateTime now);
+
+	@Query("SELECT COUNT(j) FROM Job j WHERE " + OPEN_JOB + " AND j.publishedAt >= :since")
+	long countOpenPublishedSince(@Param("now") LocalDateTime now, @Param("since") LocalDateTime since);
+
+	@Query("SELECT COUNT(DISTINCT j.companyId) FROM Job j WHERE " + OPEN_JOB)
+	long countHiringCompanies(@Param("now") LocalDateTime now);
+
+	@Query("SELECT j FROM Job j WHERE " + OPEN_JOB + " ORDER BY j.publishedAt DESC")
+	List<Job> findLatestOpen(@Param("now") LocalDateTime now, Pageable pageable);
+
+	/** Rows of (date, count) of jobs published from verified companies since {@code since}. */
+	@Query("SELECT FUNCTION('DATE', j.publishedAt), COUNT(j) FROM Job j WHERE j.publishedAt >= :since "
+			+ "AND j.companyId IN (SELECT c.id FROM Company c "
+			+ "WHERE c.status = com.example.recruitment.entity.enums.CompanyStatus.VERIFIED) "
+			+ "GROUP BY FUNCTION('DATE', j.publishedAt) ORDER BY FUNCTION('DATE', j.publishedAt)")
+	List<Object[]> countPublishedPerDaySince(@Param("since") LocalDateTime since);
+
+	/**
+	 * Open jobs per top-level category. A job in a child category is counted once, under its parent (plan P11-11).
+	 * Rows of (category id, category name, job count).
+	 */
+	@Query(value = "SELECT COALESCE(p.id, c.id), COALESCE(p.name, c.name), COUNT(j.id) "
+			+ "FROM jobs j JOIN job_categories c ON c.id = j.category_id "
+			+ "LEFT JOIN job_categories p ON p.id = c.parent_id "
+			+ "WHERE j.status = 'PUBLISHED' AND j.expires_at > :now "
+			+ "AND j.company_id IN (SELECT co.id FROM companies co WHERE co.status = 'VERIFIED') "
+			+ "GROUP BY COALESCE(p.id, c.id), COALESCE(p.name, c.name) "
+			+ "ORDER BY COUNT(j.id) DESC", nativeQuery = true)
+	List<Object[]> countOpenByRootCategory(@Param("now") LocalDateTime now);
 }
