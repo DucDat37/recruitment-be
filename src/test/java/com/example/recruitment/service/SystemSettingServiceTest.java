@@ -70,13 +70,15 @@ class SystemSettingServiceTest {
 	@Test
 	void updatingTextStoresTheTrimmedValueAndWritesAnAuditEntry() {
 		when(systemSettingRepository.findById("site_name")).thenReturn(Optional.empty());
-		when(systemSettingRepository.save(any(SystemSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(systemSettingRepository.saveAndFlush(any(SystemSetting.class)))
+				.thenAnswer(invocation -> invocation.getArgument(0));
 
 		SystemSettingResponse response = systemSettingService.update(ADMIN_ID, "site_name",
 				new UpdateSystemSettingRequest("  Tuyển dụng  "));
 
 		assertThat(response.key()).isEqualTo("site_name");
 		assertThat(response.value()).isEqualTo("Tuyển dụng");
+		verify(systemSettingRepository).saveAndFlush(any(SystemSetting.class));
 		verify(auditLogService).record(eq(ADMIN_ID), eq("SETTING_UPDATED"), eq("SETTING"), eq("site_name"),
 				anyMap());
 	}
