@@ -1,5 +1,6 @@
 package com.example.recruitment.repository;
 
+import java.util.List;
 import com.example.recruitment.entity.User;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -33,4 +34,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT u FROM User u WHERE u.id = :userId")
 	Optional<User> findByIdForUpdate(@Param("userId") Long userId);
+
+	/** Users per role, for the admin dashboard (UC-52). */
+	@Query("SELECT u.role, COUNT(u) FROM User u GROUP BY u.role")
+	List<Object[]> countByRole();
 }

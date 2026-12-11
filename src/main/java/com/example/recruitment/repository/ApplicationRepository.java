@@ -1,5 +1,6 @@
 package com.example.recruitment.repository;
 
+import java.time.LocalDateTime;
 import com.example.recruitment.entity.Application;
 import com.example.recruitment.entity.enums.ApplicationStatus;
 import jakarta.persistence.LockModeType;
@@ -63,4 +64,16 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 	/** The jobs among {@code jobIds} the candidate has applied to, in any status (decision P8-4). */
 	@Query("SELECT a.jobId FROM Application a WHERE a.candidateId = :candidateId AND a.jobId IN :jobIds")
 	List<Long> findAppliedJobIds(@Param("candidateId") Long candidateId, @Param("jobIds") Collection<Long> jobIds);
+
+	/** Applications submitted since {@code since} (UC-52). */
+	long countByAppliedAtAfter(LocalDateTime since);
+
+	/** Applications per status across one recruiter's own jobs (UC-52). */
+	@Query("SELECT a.status, COUNT(a) FROM Application a "
+			+ "WHERE a.jobId IN (SELECT j.id FROM Job j WHERE j.createdBy = :userId) GROUP BY a.status")
+	List<Object[]> countByStatusForCreator(@Param("userId") Long userId);
+
+	/** Rows of (job id, application count) for the given jobs. The list must not be empty. */
+	@Query("SELECT a.jobId, COUNT(a) FROM Application a WHERE a.jobId IN :jobIds GROUP BY a.jobId")
+	List<Object[]> countByJobIds(@Param("jobIds") Collection<Long> jobIds);
 }

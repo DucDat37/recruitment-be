@@ -58,6 +58,7 @@ public class SecurityConfig {
 						.requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/categories", "/api/skills").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/public/stats").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/companies", "/api/companies/me", "/api/companies/me/**", "/api/recruiter/**").hasRole("RECRUITER")
 						.requestMatchers("/api/candidate/**").hasRole("CANDIDATE")

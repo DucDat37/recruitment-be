@@ -38,4 +38,7 @@ public interface AiProcessingJobRepository extends JpaRepository<AiProcessingJob
 			 WHERE id = :id AND status = 'FAILED'
 			""", nativeQuery = true)
 	int requeueIfFailed(@Param("id") String id);
+
+	/** AI tasks in one status, for the admin dashboard (UC-52). */
+	long countByStatus(AiJobStatus status);
 }
