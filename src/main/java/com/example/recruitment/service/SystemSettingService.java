@@ -58,10 +58,12 @@ public class SystemSettingService {
 		Object oldValue = setting == null ? key.getDefaultValue() : setting.getValue().get("value");
 		Map<String, Object> stored = wrap(newValue);
 		if (setting == null) {
-			setting = systemSettingRepository.save(new SystemSetting(key.getKey(), stored, adminId));
+			setting = new SystemSetting(key.getKey(), stored, adminId);
 		} else {
 			setting.changeValue(stored, adminId);
 		}
+		// Flush now: updatedAt is set by @UpdateTimestamp on flush, and the response below must carry it.
+		setting = systemSettingRepository.saveAndFlush(setting);
 
 		auditLogService.record(adminId, "SETTING_UPDATED", "SETTING", key.getKey(), changeDetails(oldValue, newValue));
 		return toResponse(key, setting);

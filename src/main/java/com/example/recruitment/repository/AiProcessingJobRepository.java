@@ -33,7 +33,8 @@ public interface AiProcessingJobRepository extends JpaRepository<AiProcessingJob
 			UPDATE ai_processing_jobs
 			   SET status = 'QUEUED',
 			       max_attempts = max_attempts + 1,
-			       completed_at = NULL
+			       completed_at = NULL,
+			       error_message = NULL
 			 WHERE id = :id AND status = 'FAILED'
 			""", nativeQuery = true)
 	int requeueIfFailed(@Param("id") String id);
