@@ -119,7 +119,7 @@ public class CompanyFollowService {
 
 	/** The company as the list shows it: the same fields as a job card, without the details of the company page. */
 	private static PublicCompanyResponse listCompany(Company company) {
-		return new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), null, null, null,
+		return new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getLogoUrl(), null, null,
 				null, null, null);
 	}
 
