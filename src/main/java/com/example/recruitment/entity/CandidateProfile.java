@@ -58,6 +58,14 @@ public class CandidateProfile implements Persistable<Long> {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
+	/** Cloudinary public_id of the avatar, used to delete the old image. */
+	@Column(name = "avatar_key", length = 600)
+	private String avatarKey;
+
+	/** Public URL of the avatar image; {@code null} when none is set. */
+	@Column(name = "avatar_url", length = 600)
+	private String avatarUrl;
+
 	@Transient
 	@Getter(AccessLevel.NONE)
 	@Setter(AccessLevel.NONE)

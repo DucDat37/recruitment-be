@@ -170,7 +170,7 @@ public class PublicJobService {
 				job.getExperienceLevel(), job.getMinExperienceMonths(), job.getSalaryMin(), job.getSalaryMax(),
 				job.getSalaryCurrency(), job.getLocation(), job.getOpenings(), job.getPublishedAt(),
 				job.getExpiresAt(), categoryRef(category), skillResponses(jobSkills, skills),
-				new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), null,
+				new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getLogoUrl(),
 						company.getIndustry(), company.getSizeRange(), company.getAddress(), company.getWebsite(),
 						company.getDescription()));
 	}
@@ -237,7 +237,7 @@ public class PublicJobService {
 
 	private static PublicCompanyResponse companySummary(Company company) {
 		return company == null ? null
-				: new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), null, null, null,
+				: new PublicCompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getLogoUrl(), null, null,
 				null, null, null);
 	}
 

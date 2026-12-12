@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 /**
  * Company as seen by one of its recruiters.
  *
- * @param logoUrl    always {@code null} until logo upload is implemented
+ * @param logoUrl    public URL of the logo; {@code null} when none is set
  * @param reviewNote reason an administrator gave when rejecting or suspending the company; {@code null} otherwise
  * @param myRole     the caller's role in this company
  */
@@ -33,7 +33,7 @@ public record CompanyResponse(
 
 	public static CompanyResponse from(Company company, MembershipRole myRole) {
 		return new CompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getTaxCode(),
-				company.getDescription(), company.getWebsite(), null, company.getAddress(), company.getIndustry(),
+				company.getDescription(), company.getWebsite(), company.getLogoUrl(), company.getAddress(), company.getIndustry(),
 				company.getSizeRange(), company.getStatus(), company.getVerifiedAt(), company.getReviewNote(),
 				company.getCreatedAt(), myRole);
 	}

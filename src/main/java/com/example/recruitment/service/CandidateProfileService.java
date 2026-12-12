@@ -54,7 +54,7 @@ public class CandidateProfileService {
 		User user = userRepository.findById(profile.getUserId())
 				.orElseThrow(() -> new IllegalStateException("Candidate profile " + profile.getUserId() + " has no user"));
 		return new CandidateProfileResponse(profile.getUserId(), user.getEmail(), profile.getFullName(),
-				profile.getHeadline(), profile.getPhone(), profile.getAddress(), profile.isDiscoverable(),
+				profile.getHeadline(), profile.getPhone(), profile.getAddress(), profile.getAvatarUrl(), profile.isDiscoverable(),
 				profile.getCreatedAt(), profile.getUpdatedAt());
 	}
 

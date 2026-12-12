@@ -24,6 +24,9 @@ public class CloudinaryStorageService {
 
 	private static final String RESOURCE_TYPE = "raw";
 	private static final String DELIVERY_TYPE = "authenticated";
+	/** Public images (company logos, candidate avatars) are plain image assets with a public URL. */
+	private static final String IMAGE_RESOURCE_TYPE = "image";
+	private static final String PUBLIC_DELIVERY_TYPE = "upload";
 
 	private final Cloudinary cloudinary;
 
@@ -89,6 +92,49 @@ public class CloudinaryStorageService {
 			log.error("Could not sign a Cloudinary download link for {}", publicId, ex);
 			throw new ApiException(HttpStatus.BAD_GATEWAY, "FILE_LINK_FAILED",
 					"Không tạo được đường dẫn xem file. Vui lòng thử lại sau.");
+		}
+	}
+
+	/** A public image in Cloudinary: its public id, to delete it later, and its public URL. */
+	public record StoredImage(String publicId, String url) {
+	}
+
+	/**
+	 * Uploads a public image under {@code publicId}. Fails instead of overwriting an existing file.
+	 *
+	 * @throws ApiException 502 FILE_UPLOAD_FAILED when Cloudinary rejects the upload or cannot be reached
+	 */
+	public StoredImage uploadImage(byte[] content, String publicId) {
+		Cloudinary client = client();
+		try {
+			Map<?, ?> result = client.uploader().upload(content, ObjectUtils.asMap(
+					"public_id", publicId,
+					"resource_type", IMAGE_RESOURCE_TYPE,
+					"type", PUBLIC_DELIVERY_TYPE,
+					"overwrite", false,
+					"unique_filename", false,
+					"use_filename", false));
+			return new StoredImage(String.valueOf(result.get("public_id")),
+					String.valueOf(result.get("secure_url")));
+		} catch (Exception ex) {
+			log.error("Cloudinary upload of image {} failed", publicId, ex);
+			throw new ApiException(HttpStatus.BAD_GATEWAY, "FILE_UPLOAD_FAILED",
+					"Không tải được ảnh lên kho lưu trữ. Vui lòng thử lại sau.");
+		}
+	}
+
+	/** Deletes a public image, logging instead of failing. A null or blank id does nothing. */
+	public void deleteImageQuietly(String publicId) {
+		if (cloudinary == null || publicId == null || publicId.isBlank()) {
+			return;
+		}
+		try {
+			cloudinary.uploader().destroy(publicId, ObjectUtils.asMap(
+					"resource_type", IMAGE_RESOURCE_TYPE,
+					"type", PUBLIC_DELIVERY_TYPE,
+					"invalidate", true));
+		} catch (Exception ex) {
+			log.error("Cloudinary delete of image {} failed; the file is left orphaned", publicId, ex);
 		}
 	}
 

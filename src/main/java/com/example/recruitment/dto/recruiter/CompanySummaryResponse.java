@@ -16,9 +16,9 @@ public record CompanySummaryResponse(
 		String logoUrl
 ) {
 
-	/** {@code logoUrl} stays null until logo upload is implemented (UC-09). */
+	/** {@code logoUrl} is the public URL of the logo, or {@code null} (UC-09). */
 	public static CompanySummaryResponse from(Company company) {
 		return new CompanySummaryResponse(company.getId(), company.getName(), company.getSlug(), company.getTaxCode(),
-				company.getIndustry(), company.getAddress(), company.getSizeRange(), company.getStatus(), null);
+				company.getIndustry(), company.getAddress(), company.getSizeRange(), company.getStatus(), company.getLogoUrl());
 	}
 }

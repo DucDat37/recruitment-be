@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 /**
  * Company as seen by an administrator.
  *
- * @param logoUrl     always {@code null} until logo upload is implemented
+ * @param logoUrl     public URL of the logo; {@code null} when none is set
  * @param owner       the company's OWNER, or {@code null} if it has none
  * @param memberCount number of recruiters in the company, including the owner
  */
@@ -34,7 +34,7 @@ public record AdminCompanyResponse(
 
 	public static AdminCompanyResponse from(Company company, CompanyOwnerResponse owner, long memberCount) {
 		return new AdminCompanyResponse(company.getId(), company.getName(), company.getSlug(), company.getTaxCode(),
-				company.getDescription(), company.getWebsite(), null, company.getAddress(), company.getIndustry(),
+				company.getDescription(), company.getWebsite(), company.getLogoUrl(), company.getAddress(), company.getIndustry(),
 				company.getSizeRange(), company.getStatus(), company.getVerifiedAt(), company.getReviewNote(),
 				company.getCreatedAt(), company.getUpdatedAt(), owner, memberCount);
 	}
