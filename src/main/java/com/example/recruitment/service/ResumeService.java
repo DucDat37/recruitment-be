@@ -5,8 +5,12 @@ import com.example.recruitment.config.AppProperties;
 import com.example.recruitment.dto.resume.ResumeFileResponse;
 import com.example.recruitment.dto.resume.ResumeResponse;
 import com.example.recruitment.dto.resume.ResumeUploadResponse;
+import com.example.recruitment.entity.AiProcessingJob;
 import com.example.recruitment.entity.Resume;
+import com.example.recruitment.entity.enums.AiTaskType;
+import com.example.recruitment.entity.enums.SystemSettingKey;
 import com.example.recruitment.exception.ApiException;
+import com.example.recruitment.repository.AiProcessingJobRepository;
 import com.example.recruitment.repository.ResumeRepository;
 import com.example.recruitment.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +39,9 @@ import java.util.UUID;
  * <p>Every change locks the candidate's {@code users} row first, so one candidate's uploads, default changes
  * and deletes run one after another. That keeps the "at most N active resumes" rule and lets the default
  * resume be switched without hitting the UNIQUE key on {@code default_candidate_id}.</p>
+ *
+ * <p>Each upload also queues a {@code PARSE_RESUME} job for the AI worker (UC-19, see
+ * {@code docs/ai-service-contract.md}).</p>
  */
 @Service
 public class ResumeService {
@@ -45,34 +52,39 @@ public class ResumeService {
 
 	private final ResumeRepository resumeRepository;
 	private final UserRepository userRepository;
+	private final AiProcessingJobRepository jobRepository;
 	private final CloudinaryStorageService storageService;
 	private final TransactionTemplate transactionTemplate;
 	private final AppProperties.Resume settings;
+	private final SystemSettingService systemSettingService;
 	private final Clock clock;
 
 	@Autowired
 	public ResumeService(ResumeRepository resumeRepository, UserRepository userRepository,
-						 CloudinaryStorageService storageService, TransactionTemplate transactionTemplate,
-						 AppProperties properties) {
-		this(resumeRepository, userRepository, storageService, transactionTemplate, properties.resume(),
+						 AiProcessingJobRepository jobRepository, CloudinaryStorageService storageService,
+						 TransactionTemplate transactionTemplate, AppProperties properties,
+						 SystemSettingService systemSettingService) {
+		this(resumeRepository, userRepository, jobRepository, storageService, transactionTemplate, properties.resume(), systemSettingService,
 				Clock.systemDefaultZone());
 	}
 
 	/** For tests: fixed settings and clock. */
 	ResumeService(ResumeRepository resumeRepository, UserRepository userRepository,
-				  CloudinaryStorageService storageService, TransactionTemplate transactionTemplate,
-				  AppProperties.Resume settings, Clock clock) {
+				  AiProcessingJobRepository jobRepository, CloudinaryStorageService storageService, TransactionTemplate transactionTemplate,
+				  AppProperties.Resume settings, SystemSettingService systemSettingService, Clock clock) {
 		this.resumeRepository = resumeRepository;
 		this.userRepository = userRepository;
+		this.jobRepository = jobRepository;
 		this.storageService = storageService;
 		this.transactionTemplate = transactionTemplate;
 		this.settings = settings;
+		this.systemSettingService = systemSettingService;
 		this.clock = clock;
 	}
 
 	/**
 	 * Uploads a resume (UC-15). The file goes to Cloudinary first, outside any transaction, and the row is
-	 * saved afterwards; if saving fails the uploaded file is deleted again.
+	 * saved afterwards, together with its {@code PARSE_RESUME} job; if saving fails the uploaded file is deleted again.
 	 */
 	public ResumeUploadResponse upload(Long candidateId, MultipartFile file) {
 		byte[] content = readContent(file);
@@ -162,19 +174,22 @@ public class ResumeService {
 		Resume resume = new Resume(candidateId, filename, storageKey, type.contentType(), sizeBytes, sha256);
 		resume.setDefaultResume(
 				resumeRepository.findByCandidateIdAndDefaultResumeTrueAndDeletedAtIsNull(candidateId).isEmpty());
-		return new ResumeUploadResponse(toResponse(resumeRepository.saveAndFlush(resume)), duplicateOf);
+		Resume saved = resumeRepository.saveAndFlush(resume);
+		// UC-19: same transaction, so the worker never sees a job without its resume. Duplicates are parsed too.
+		jobRepository.save(AiProcessingJob.queued(saved.getId(), AiTaskType.PARSE_RESUME));
+		return new ResumeUploadResponse(toResponse(saved), duplicateOf);
 	}
 
 	private byte[] readContent(MultipartFile file) {
 		if (file == null || file.isEmpty()) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_RESUME_FILE", "Vui lòng chọn file CV để tải lên.");
 		}
-		if (file.getSize() > settings.maxSize().toBytes()) {
+		if (file.getSize() > maxFileSizeMb() * 1024L * 1024L) {
 			throw fileTooLarge();
 		}
 		try {
 			byte[] content = file.getBytes();
-			if (content.length > settings.maxSize().toBytes()) {
+			if (content.length > maxFileSizeMb() * 1024L * 1024L) {
 				throw fileTooLarge();
 			}
 			return content;
@@ -185,11 +200,15 @@ public class ResumeService {
 
 	private ApiException fileTooLarge() {
 		return new ApiException(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE",
-				"File CV vượt quá dung lượng cho phép (tối đa " + settings.maxSize().toMegabytes() + " MB).");
+				"File CV vượt quá dung lượng cho phép (tối đa " + maxFileSizeMb() + " MB).");
+	}
+
+	private int maxFileSizeMb() {
+		return systemSettingService.intValue(SystemSettingKey.MAX_RESUME_FILE_SIZE_MB);
 	}
 
 	private void ensureBelowLimit(Long candidateId) {
-		int max = settings.maxActivePerCandidate();
+		int max = systemSettingService.intValue(SystemSettingKey.MAX_ACTIVE_RESUMES);
 		if (resumeRepository.countByCandidateIdAndDeletedAtIsNull(candidateId) >= max) {
 			throw new ApiException(HttpStatus.CONFLICT, "RESUME_LIMIT_REACHED",
 					"Bạn chỉ được lưu tối đa " + max + " CV. Hãy xóa bớt CV cũ trước khi tải CV mới.");

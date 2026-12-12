@@ -57,9 +57,12 @@ public class SecurityConfig {
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(PUBLIC_ENDPOINTS).permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/categories", "/api/skills").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/jobs", "/api/jobs/*").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/public/stats").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/companies", "/api/companies/me", "/api/companies/me/**", "/api/recruiter/**").hasRole("RECRUITER")
 						.requestMatchers("/api/candidate/**").hasRole("CANDIDATE")
+						.requestMatchers("/api/me/recommendations", "/api/me/recommendations/**").hasRole("CANDIDATE")
 						.anyRequest().authenticated())
 				.exceptionHandling(ex -> ex
 						.authenticationEntryPoint((request, response, authException) ->

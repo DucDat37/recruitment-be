@@ -50,6 +50,10 @@ public class Company {
 	@Column(name = "logo_key", length = 600)
 	private String logoKey;
 
+	/** Public URL of the logo image; {@code null} when none is set. */
+	@Column(name = "logo_url", length = 600)
+	private String logoUrl;
+
 	@Column(length = 500)
 	private String address;
 

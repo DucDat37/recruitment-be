@@ -62,9 +62,8 @@ app:
     # Optional: without it the app still starts, only the resume APIs answer 503.
     url: ${CLOUDINARY_URL:}
   resume:
-    # Keep max-size in step with spring.servlet.multipart.max-file-size
-    max-size: 5MB
-    max-active-per-candidate: 10
+    # Upload limits (max file size, active CVs per candidate) are system settings in the database (UC-47).
+    # The file size is also capped by spring.servlet.multipart.max-file-size above.
     # Lifetime of the signed link returned by GET /api/candidate/resumes/{id}/file
     download-url-ttl: 5m
 
