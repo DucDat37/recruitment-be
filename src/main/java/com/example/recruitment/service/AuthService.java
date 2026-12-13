@@ -272,7 +272,7 @@ public class AuthService {
 				Nếu bạn không đăng ký tài khoản này, hãy bỏ qua email này.
 
 				Trân trọng,
-				Đội ngũ Recruitment
+				Đội ngũ EasyJob
 				""".formatted(code, properties.auth().verifyTtlMinutes());
 		emailSender.send(user.getEmail(), "Xác thực địa chỉ email", body);
 	}

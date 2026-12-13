@@ -9,7 +9,7 @@ import java.util.Optional;
  */
 public enum SystemSettingKey {
 
-	SITE_NAME("site_name", ValueType.TEXT, "Recruitment System"),
+	SITE_NAME("site_name", ValueType.TEXT, "EasyJob"),
 	DEFAULT_JOB_PUBLISH_DAYS("default_job_publish_days", ValueType.INTEGER, 30),
 	MAX_JOB_PUBLISH_DAYS("max_job_publish_days", ValueType.INTEGER, 90),
 	MAX_RESUME_FILE_SIZE_MB("max_resume_file_size_mb", ValueType.INTEGER, 5),
