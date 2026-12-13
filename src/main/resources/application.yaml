@@ -31,7 +31,7 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -50,6 +50,8 @@ app:
     secret: ${JWT_SECRET}
     access-ttl-minutes: 15
     refresh-ttl-days: 14
+    # A rotated refresh token sent again within this window gets a new token pair instead of revoking every session
+    refresh-reuse-grace-seconds: 30
   auth:
     max-failed-logins: 5
     lock-minutes: 15

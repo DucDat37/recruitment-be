@@ -136,7 +136,7 @@ public class AuthService {
 			// Revoked by logout or password change, not by rotation: just reject
 			throw invalidRefreshToken();
 		}
-		if (current.isRevoked()) {
+		if (current.isRevoked() && !isWithinReuseGrace(current, now)) {
 			// Token đã được xoay vòng mà vẫn bị gửi lại: có khả năng bị đánh cắp, thu hồi toàn bộ phiên
 			refreshTokenRepository.revokeAllActiveByUserId(current.getUser().getId(), now);
 			throw new ApiException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_REUSED",
@@ -151,8 +151,11 @@ public class AuthService {
 		}
 
 		IssuedRefreshToken next = createRefreshToken(user, now);
-		current.setRevokedAt(now);
-		current.setReplacedBy(next.entity().getId());
+		if (!current.isRevoked()) {
+			// Keep the first rotation time so the grace window cannot be extended by resending the same token
+			current.setRevokedAt(now);
+			current.setReplacedBy(next.entity().getId());
+		}
 		return new TokenResponse(jwtService.createAccessToken(user), next.rawToken(),
 				"Bearer", jwtService.accessTokenTtlSeconds());
 	}
@@ -251,6 +254,15 @@ public class AuthService {
 				TokenUtils.sha256Hex(raw), now.plusDays(properties.jwt().refreshTtlDays()));
 		refreshTokenRepository.save(entity);
 		return new IssuedRefreshToken(entity, raw);
+	}
+
+	/**
+	 * A rotated token resent shortly after rotation usually means the client lost the refresh response
+	 * (page reload, network drop) or two tabs refreshed at once, not that the token was stolen.
+	 */
+	private boolean isWithinReuseGrace(RefreshToken token, LocalDateTime now) {
+		long graceSeconds = properties.jwt().refreshReuseGraceSeconds();
+		return graceSeconds > 0 && token.getRevokedAt().plusSeconds(graceSeconds).isAfter(now);
 	}
 
 	private ApiException invalidRefreshToken() {
