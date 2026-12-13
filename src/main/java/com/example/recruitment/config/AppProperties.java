@@ -13,7 +13,11 @@ public record AppProperties(String frontendUrl, Cors cors, Jwt jwt, Auth auth, C
 	public record Cors(List<String> allowedOrigins) {
 	}
 
-	public record Jwt(String secret, long accessTtlMinutes, long refreshTtlDays) {
+	/**
+	 * JWT settings. {@code refreshReuseGraceSeconds} is how long a just-rotated refresh token is still accepted,
+	 * so a lost refresh response or two tabs refreshing at once does not look like token theft.
+	 */
+	public record Jwt(String secret, long accessTtlMinutes, long refreshTtlDays, long refreshReuseGraceSeconds) {
 	}
 
 	public record Auth(int maxFailedLogins, long lockMinutes, long verifyTtlMinutes, int maxVerifyAttempts,
