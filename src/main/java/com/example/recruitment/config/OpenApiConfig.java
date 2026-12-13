@@ -21,7 +21,7 @@ public class OpenApiConfig {
 	public OpenAPI recruitmentOpenApi() {
 		return new OpenAPI()
 				.info(new Info()
-						.title("Recruitment API")
+						.title("EasyJob API")
 						.version("v1")
 						.description("API hệ thống tuyển dụng tích hợp AI phân tích CV và gợi ý việc làm"))
 				.addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))

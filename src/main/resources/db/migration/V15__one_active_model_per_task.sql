@@ -12,6 +12,9 @@ WHERE mv.status = 'ACTIVE' AND mv.id <> newest.keep_id;
 
 -- active_task is NULL for every row that is not ACTIVE. A unique index allows many NULLs,
 -- so only one ACTIVE row can exist per task.
+-- TiDB rejects an index over a generated column created in the same ALTER, so split them.
 ALTER TABLE model_versions
-    ADD COLUMN active_task VARCHAR(32) GENERATED ALWAYS AS (CASE WHEN status = 'ACTIVE' THEN task END) VIRTUAL,
+    ADD COLUMN active_task VARCHAR(32) GENERATED ALWAYS AS (CASE WHEN status = 'ACTIVE' THEN task END) VIRTUAL;
+
+ALTER TABLE model_versions
     ADD UNIQUE KEY uq_model_versions_one_active (active_task);

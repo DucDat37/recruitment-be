@@ -39,6 +39,7 @@ Cấu hình nằm trong `src/main/resources/application.yaml`. Các giá trị n
 
 | Biến | Ý nghĩa | Mặc định |
 |---|---|---|
+| `DB_URL` | JDBC URL của MySQL/TiDB; khi deploy đặt host, port, database và TLS theo nhà cung cấp | `jdbc:mysql://localhost:3306/recruitment_db?...` |
 | `DB_USERNAME` | Tài khoản MySQL | `root` |
 | `DB_PASSWORD` | Mật khẩu MySQL | **Bắt buộc**, không có giá trị mặc định |
 | `JWT_SECRET` | Khóa ký JWT, dạng base64, tối thiểu 256 bit (ví dụ tạo bằng `openssl rand -base64 48`) | **Bắt buộc**, không có giá trị mặc định |
