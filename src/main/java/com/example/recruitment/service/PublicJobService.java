@@ -24,6 +24,7 @@ import com.example.recruitment.repository.JobCategoryRepository;
 import com.example.recruitment.repository.JobRepository;
 import com.example.recruitment.repository.JobSearchFilter;
 import com.example.recruitment.repository.JobSearchRepository;
+import com.example.recruitment.repository.JobSort;
 import com.example.recruitment.repository.JobSkillRepository;
 import com.example.recruitment.repository.SkillRepository;
 import com.example.recruitment.security.AuthUser;
@@ -103,16 +104,19 @@ public class PublicJobService {
 	}
 
 	/**
-	 * Searches published jobs, newest first (UC-27). Every word of {@code keyword} (at most
+	 * Searches published jobs in the order of {@code sort} (UC-27). Every word of {@code keyword} (at most
 	 * {@value #MAX_KEYWORD_WORDS} are used) must appear in the title, requirements or description; a job matches
 	 * {@code skillIds} when it asks for at least one of them; {@code salaryMin} keeps jobs whose highest salary (or
 	 * only salary) reaches it in {@code salaryCurrency} (VND by default); {@code categoryId} includes its children.
 	 */
 	@Transactional(readOnly = true)
-	public PageResponse<PublicJobSummaryResponse> search(JobSearchRequest request) {
+	public PageResponse<PublicJobSummaryResponse> search(JobSearchRequest request, JobSort sort) {
 		JobSearchFilter filter = toFilter(request);
 		int size = request.size() <= 0 ? DEFAULT_PAGE_SIZE : Math.min(request.size(), MAX_PAGE_SIZE);
-		Page<Job> result = jobSearchRepository.searchPublic(filter, now(), PageRequest.of(Math.max(request.page(), 0), size));
+		PageRequest pageable = PageRequest.of(Math.max(request.page(), 0), size);
+		Page<Job> result = sort == JobSort.SALARY_DESC
+				? jobSearchRepository.searchPublicBySalary(filter, now(), pageable)
+				: jobSearchRepository.searchPublic(filter, now(), pageable);
 		return PageResponse.of(toSummaries(result.getContent()), result);
 	}
 
