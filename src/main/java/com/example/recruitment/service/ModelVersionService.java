@@ -1,13 +1,19 @@
 package com.example.recruitment.service;
 
+import com.example.recruitment.common.PageResponse;
 import com.example.recruitment.dto.model.ModelVersionResponse;
 import com.example.recruitment.dto.model.RegisterModelVersionRequest;
 import com.example.recruitment.dto.model.UpdateModelVersionStatusRequest;
 import com.example.recruitment.entity.ModelVersion;
+import com.example.recruitment.entity.enums.ModelTask;
 import com.example.recruitment.entity.enums.ModelVersionStatus;
 import com.example.recruitment.exception.ApiException;
 import com.example.recruitment.repository.ModelVersionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +29,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ModelVersionService {
 
+	/** Upper bound for the page size of the admin list. */
+	static final int MAX_PAGE_SIZE = 100;
+
 	private final ModelVersionRepository modelVersionRepository;
 	private final AuditLogService auditLogService;
+
+	/** Lists versions, newest first, including the ones recruitment-ai registered itself. */
+	@Transactional(readOnly = true)
+	public PageResponse<ModelVersionResponse> search(ModelTask task, ModelVersionStatus status, int page, int size) {
+		Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE),
+				Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+		Page<ModelVersion> result = modelVersionRepository.search(task, status, pageable);
+		return PageResponse.of(result.getContent().stream().map(ModelVersionResponse::from).toList(), result);
+	}
 
 	@Transactional
 	public ModelVersionResponse register(Long adminId, RegisterModelVersionRequest request) {

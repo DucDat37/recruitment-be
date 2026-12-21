@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.HttpStatus;
 
 import java.util.List;
@@ -101,5 +102,15 @@ class ModelVersionServiceTest {
 				new UpdateModelVersionStatusRequest(DRAFT)))
 				.isInstanceOfSatisfying(ApiException.class,
 						ex -> assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+	}
+
+	@Test
+	void searchReturnsThePageOfVersions() {
+		when(modelVersionRepository.search(eq(null), eq(ACTIVE), any()))
+				.thenReturn(new PageImpl<>(List.of(model(1L, ACTIVE))));
+
+		assertThat(modelVersionService.search(null, ACTIVE, 0, 20).items())
+				.extracting(ModelVersionResponse::id)
+				.containsExactly(1L);
 	}
 }
