@@ -40,6 +40,24 @@ public class JobSearchRepository {
 	 */
 	public Page<Job> searchPublic(JobSearchFilter filter, LocalDateTime now, LocalDateTime publishedAfter,
 								  Pageable pageable) {
+		return publicQuery(filter, now, publishedAfter).page("j.publishedAt DESC, j.id DESC", pageable);
+	}
+
+	/**
+	 * The same search, highest salary first ({@code salaryMax}, else {@code salaryMin}), jobs without salary last.
+	 * Amounts of different currencies cannot be compared, so only jobs in the filter's currency are returned.
+	 */
+	public Page<Job> searchPublicBySalary(JobSearchFilter filter, LocalDateTime now, Pageable pageable) {
+		Query query = publicQuery(filter, now, null);
+		if (filter.salaryMin() == null) {
+			query.where("j.salaryCurrency = :currency", "currency", filter.salaryCurrency());
+		}
+		return query.page("CASE WHEN COALESCE(j.salaryMax, j.salaryMin) IS NULL THEN 1 ELSE 0 END, "
+				+ "COALESCE(j.salaryMax, j.salaryMin) DESC, j.publishedAt DESC, j.id DESC", pageable);
+	}
+
+	/** The conditions every public search shares. */
+	private Query publicQuery(JobSearchFilter filter, LocalDateTime now, LocalDateTime publishedAfter) {
 		Query query = new Query()
 				.where("j.status = :published", "published", JobStatus.PUBLISHED)
 				.where("j.expiresAt > :now", "now", now)
@@ -75,7 +93,7 @@ public class JobSearchRepository {
 			query.where("EXISTS (SELECT js.skillId FROM JobSkill js WHERE js.jobId = j.id AND js.skillId IN :skillIds)",
 					"skillIds", filter.skillIds());
 		}
-		return query.page("j.publishedAt DESC, j.id DESC", pageable);
+		return query;
 	}
 
 	/**

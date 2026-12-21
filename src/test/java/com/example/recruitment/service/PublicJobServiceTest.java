@@ -23,6 +23,7 @@ import com.example.recruitment.repository.JobCategoryRepository;
 import com.example.recruitment.repository.JobRepository;
 import com.example.recruitment.repository.JobSearchFilter;
 import com.example.recruitment.repository.JobSearchRepository;
+import com.example.recruitment.repository.JobSort;
 import com.example.recruitment.repository.JobSkillRepository;
 import com.example.recruitment.repository.SkillRepository;
 import com.example.recruitment.security.AuthUser;
@@ -137,7 +138,7 @@ class PublicJobServiceTest {
 	void keywordAndLocationAreNormalizedAndEscaped() {
 		when(jobSearchRepository.searchPublic(any(), eq(NOW), any())).thenReturn(new PageImpl<>(List.of()));
 
-		service.search(search("  Kế TOÁN  50%_off kế ", null, "Đà Nẵng", null, null, null, 0));
+		service.search(search("  Kế TOÁN  50%_off kế ", null, "Đà Nẵng", null, null, null, 0), JobSort.NEWEST);
 
 		JobSearchFilter filter = capturedFilter(PageRequest.of(0, 20));
 		assertThat(filter.keywordPatterns()).containsExactly("%ke%", "%toan%", "%50!%!_off%");
@@ -149,10 +150,20 @@ class PublicJobServiceTest {
 	}
 
 	@Test
+	void salarySortUsesTheSalaryQuery() {
+		when(jobSearchRepository.searchPublicBySalary(any(), eq(NOW), any())).thenReturn(new PageImpl<>(List.of()));
+
+		service.search(search(null, null, null, null, null, null, 20), JobSort.SALARY_DESC);
+
+		verify(jobSearchRepository).searchPublicBySalary(any(), eq(NOW), eq(PageRequest.of(0, 20)));
+		verify(jobSearchRepository, never()).searchPublic(any(), any(), any());
+	}
+
+	@Test
 	void onlyFiveKeywordsAreUsedAndBlankFiltersAreIgnored() {
 		when(jobSearchRepository.searchPublic(any(), eq(NOW), any())).thenReturn(new PageImpl<>(List.of()));
 
-		service.search(search("a b c d e f g", null, "   ", null, null, null, 500));
+		service.search(search("a b c d e f g", null, "   ", null, null, null, 500), JobSort.NEWEST);
 
 		JobSearchFilter filter = capturedFilter(PageRequest.of(0, 50));
 		assertThat(filter.keywordPatterns()).containsExactly("%a%", "%b%", "%c%", "%d%", "%e%");
@@ -164,7 +175,7 @@ class PublicJobServiceTest {
 		when(categoryRepository.findChildIds(3L)).thenReturn(List.of(4L, 5L));
 		when(jobSearchRepository.searchPublic(any(), eq(NOW), any())).thenReturn(new PageImpl<>(List.of()));
 
-		service.search(search(null, List.of(7L, 8L, 7L), null, new BigDecimal("15000000"), " usd ", 3L, 10));
+		service.search(search(null, List.of(7L, 8L, 7L), null, new BigDecimal("15000000"), " usd ", 3L, 10), JobSort.NEWEST);
 
 		JobSearchFilter filter = capturedFilter(PageRequest.of(0, 10));
 		assertThat(filter.categoryIds()).containsExactly(3L, 4L, 5L);
@@ -181,7 +192,7 @@ class PublicJobServiceTest {
 				search(null, null, null, null, "EUR", null, 20),
 				search(null, null, null, new BigDecimal("-1"), null, null, 20));
 		for (JobSearchRequest request : invalid) {
-			assertThatThrownBy(() -> service.search(request))
+			assertThatThrownBy(() -> service.search(request, JobSort.NEWEST))
 					.isInstanceOfSatisfying(ApiException.class, ex -> {
 						assertThat(ex.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
 						assertThat(ex.getCode()).isEqualTo("VALIDATION_ERROR");
@@ -200,7 +211,7 @@ class PublicJobServiceTest {
 		when(skillRepository.findAllById(anyCollection())).thenReturn(List.of(skill(1L, "MISA"), skill(2L, "Excel")));
 		when(companyRepository.findAllById(anyCollection())).thenReturn(List.of(company()));
 
-		PageResponse<PublicJobSummaryResponse> page = service.search(search(null, null, null, null, null, null, 20));
+		PageResponse<PublicJobSummaryResponse> page = service.search(search(null, null, null, null, null, null, 20), JobSort.NEWEST);
 
 		PublicJobSummaryResponse item = page.items().get(0);
 		assertThat(item.title()).isEqualTo("Kế toán tổng hợp");

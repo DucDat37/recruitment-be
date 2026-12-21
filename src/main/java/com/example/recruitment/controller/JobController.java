@@ -8,6 +8,7 @@ import com.example.recruitment.dto.job.PublicJobSummaryResponse;
 import com.example.recruitment.entity.enums.EmploymentType;
 import com.example.recruitment.entity.enums.ExperienceLevel;
 import com.example.recruitment.entity.enums.WorkplaceType;
+import com.example.recruitment.repository.JobSort;
 import com.example.recruitment.security.AuthUser;
 import com.example.recruitment.service.PublicJobService;
 import lombok.RequiredArgsConstructor;
@@ -44,11 +45,12 @@ public class JobController {
 			@RequestParam(required = false) BigDecimal salaryMin,
 			@RequestParam(required = false) String salaryCurrency,
 			@RequestParam(required = false) Long categoryId,
+			@RequestParam(defaultValue = "NEWEST") JobSort sort,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		JobSearchRequest request = new JobSearchRequest(keyword, skillIds, location, employmentType, workplaceType,
 				experienceLevel, salaryMin, salaryCurrency, categoryId, page, size);
-		return ApiResponse.success(publicJobService.search(request), "Tìm kiếm tin tuyển dụng thành công.");
+		return ApiResponse.success(publicJobService.search(request, sort), "Tìm kiếm tin tuyển dụng thành công.");
 	}
 
 	@GetMapping("/{id}")
