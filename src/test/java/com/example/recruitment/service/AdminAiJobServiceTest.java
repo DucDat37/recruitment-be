@@ -1,5 +1,9 @@
 package com.example.recruitment.service;
 
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import com.example.recruitment.dto.ai.AiJobBulkRetryResponse;
 import com.example.recruitment.dto.ai.AiJobResponse;
 import com.example.recruitment.entity.AiProcessingJob;
 import com.example.recruitment.entity.enums.AiJobStatus;
@@ -16,6 +20,8 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.ArgumentMatchers.any;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -94,5 +100,23 @@ class AdminAiJobServiceTest {
 		assertThat(response.attempts()).isEqualTo(3);
 		assertThat(response.maxAttempts()).isEqualTo(4);
 		verify(auditLogService).record(eq(ADMIN_ID), eq("AI_JOB_RETRIED"), eq("AI_JOB"), eq(job.getId()), anyMap());
+	}
+
+	@Test
+	void retryAllFailedRequeuesEachTaskSkipsChangedOnesAndReportsTheRest() {
+		AiProcessingJob first = failedJob();
+		AiProcessingJob changed = failedJob();
+		when(aiProcessingJobRepository.search(eq(AiJobStatus.FAILED), any()))
+				.thenReturn(new PageImpl<>(List.of(first, changed),
+						PageRequest.of(0, 2), 5));
+		when(aiProcessingJobRepository.requeueIfFailed(first.getId())).thenReturn(1);
+		when(aiProcessingJobRepository.requeueIfFailed(changed.getId())).thenReturn(0);
+
+		AiJobBulkRetryResponse response = adminAiJobService.retryAllFailed(ADMIN_ID);
+
+		assertThat(response.retried()).isEqualTo(1);
+		assertThat(response.remaining()).isEqualTo(3);
+		verify(auditLogService).record(eq(ADMIN_ID), eq("AI_JOB_RETRIED"), eq("AI_JOB"), eq(first.getId()), any());
+		verifyNoMoreInteractions(auditLogService);
 	}
 }

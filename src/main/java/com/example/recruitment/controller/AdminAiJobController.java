@@ -2,6 +2,7 @@ package com.example.recruitment.controller;
 
 import com.example.recruitment.common.ApiResponse;
 import com.example.recruitment.common.PageResponse;
+import com.example.recruitment.dto.ai.AiJobBulkRetryResponse;
 import com.example.recruitment.dto.ai.AiJobResponse;
 import com.example.recruitment.entity.enums.AiJobStatus;
 import com.example.recruitment.security.AuthUser;
@@ -29,6 +30,12 @@ public class AdminAiJobController {
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return ApiResponse.success(adminAiJobService.search(status, page, size), "Lấy danh sách tác vụ AI thành công.");
+	}
+
+	@PostMapping("/retry-failed")
+	public ApiResponse<AiJobBulkRetryResponse> retryAllFailed(@AuthenticationPrincipal AuthUser principal) {
+		return ApiResponse.success(adminAiJobService.retryAllFailed(principal.id()),
+				"Đã đưa các tác vụ lỗi vào hàng đợi chạy lại.");
 	}
 
 	@PostMapping("/{id}/retry")

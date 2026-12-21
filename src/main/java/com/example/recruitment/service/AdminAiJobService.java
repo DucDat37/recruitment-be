@@ -1,6 +1,7 @@
 package com.example.recruitment.service;
 
 import com.example.recruitment.common.PageResponse;
+import com.example.recruitment.dto.ai.AiJobBulkRetryResponse;
 import com.example.recruitment.dto.ai.AiJobResponse;
 import com.example.recruitment.entity.AiProcessingJob;
 import com.example.recruitment.entity.enums.AiJobStatus;
@@ -15,10 +16,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Map;
 
 /**
- * Administration of the AI queue (UC-49): list the tasks and retry a failed one.
+ * Administration of the AI queue (UC-49): list the tasks and retry failed ones.
  *
  * <p>A retry puts a FAILED task back in the queue and raises {@code max_attempts} by one, so the worker can claim
  * it again. {@code attempts} is kept as history, because the worker increments it when it claims a task.</p>
@@ -29,6 +31,8 @@ public class AdminAiJobService {
 
 	/** Upper bound for the page size of the admin list. */
 	static final int MAX_PAGE_SIZE = 100;
+	/** Upper bound for the tasks requeued by one bulk retry. */
+	static final int MAX_BULK_RETRY = 200;
 
 	private final AiProcessingJobRepository aiProcessingJobRepository;
 	private final AuditLogService auditLogService;
@@ -58,15 +62,36 @@ public class AdminAiJobService {
 			throw retryNotAllowed("Tác vụ vừa thay đổi trạng thái, vui lòng tải lại");
 		}
 
-		auditLogService.record(adminId, "AI_JOB_RETRIED", "AI_JOB", jobId,
-				Map.of("attempts", attempts,
-						"maxAttemptsFrom", maxAttemptsBefore,
-						"maxAttemptsTo", maxAttemptsBefore + 1));
+		recordRetry(adminId, jobId, attempts, maxAttemptsBefore);
 		// The bulk update cleared the persistence context, so reload the task for the response.
 		AiProcessingJob retried = aiProcessingJobRepository.findById(jobId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "AI_JOB_NOT_FOUND",
 						"Không tìm thấy tác vụ AI"));
 		return AiJobResponse.from(retried);
+	}
+
+	/**
+	 * Retries the FAILED tasks, oldest first, at most {@value #MAX_BULK_RETRY} per call. A task that changed status
+	 * in the meantime is skipped.
+	 */
+	@Transactional
+	public AiJobBulkRetryResponse retryAllFailed(Long adminId) {
+		Page<AiProcessingJob> failed = aiProcessingJobRepository.search(AiJobStatus.FAILED,
+				PageRequest.of(0, MAX_BULK_RETRY, Sort.by(Sort.Direction.ASC, "createdAt", "id")));
+		// Requeue everything before writing audit entries: each bulk update clears the persistence context.
+		List<AiProcessingJob> retried = failed.getContent().stream()
+				.filter(job -> aiProcessingJobRepository.requeueIfFailed(job.getId()) == 1)
+				.toList();
+		retried.forEach(job -> recordRetry(adminId, job.getId(), job.getAttempts(), job.getMaxAttempts()));
+		return new AiJobBulkRetryResponse(retried.size(),
+				failed.getTotalElements() - failed.getNumberOfElements());
+	}
+
+	private void recordRetry(Long adminId, String jobId, int attempts, int maxAttemptsBefore) {
+		auditLogService.record(adminId, "AI_JOB_RETRIED", "AI_JOB", jobId,
+				Map.of("attempts", attempts,
+						"maxAttemptsFrom", maxAttemptsBefore,
+						"maxAttemptsTo", maxAttemptsBefore + 1));
 	}
 
 	private static ApiException retryNotAllowed(String message) {
