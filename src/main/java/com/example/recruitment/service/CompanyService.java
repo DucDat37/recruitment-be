@@ -38,6 +38,7 @@ public class CompanyService {
 	private final CompanyRepository companyRepository;
 	private final RecruiterProfileRepository recruiterProfileRepository;
 	private final CompanyJoinRequestRepository companyJoinRequestRepository;
+	private final JobSearchIndexer jobSearchIndexer;
 
 	/** Creates a PENDING company and makes the caller its OWNER. */
 	@Transactional
@@ -118,6 +119,9 @@ public class CompanyService {
 			company.setStatus(CompanyStatus.PENDING);
 			company.setVerifiedAt(null);
 			company.setReviewNote(null);
+		}
+		if (nameChanged) {
+			jobSearchIndexer.reindexCompany(company.getId());
 		}
 		return CompanyResponse.from(company, profile.getMembershipRole());
 	}

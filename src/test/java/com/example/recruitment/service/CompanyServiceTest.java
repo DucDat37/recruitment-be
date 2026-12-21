@@ -47,6 +47,9 @@ class CompanyServiceTest {
 	@Mock
 	private CompanyJoinRequestRepository companyJoinRequestRepository;
 
+	@Mock
+	private JobSearchIndexer jobSearchIndexer;
+
 	@InjectMocks
 	private CompanyService companyService;
 

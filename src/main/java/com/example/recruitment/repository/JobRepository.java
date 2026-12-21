@@ -42,6 +42,17 @@ public interface JobRepository extends JpaRepository<Job, Long> {
 	List<Long> findVisibleIds(@Param("ids") Collection<Long> ids, @Param("status") JobStatus status,
 							  @Param("now") LocalDateTime now, @Param("companyStatus") CompanyStatus companyStatus);
 
+	List<Job> findByCompanyId(Long companyId);
+
+	/** Rewrites the search columns only: {@code updatedAt} is kept, since the posting itself did not change. */
+	@Modifying(flushAutomatically = true)
+	@Query("""
+			UPDATE Job j SET j.searchText = :searchText, j.locationSearch = :locationSearch, j.updatedAt = j.updatedAt
+			WHERE j.id = :id
+			""")
+	void updateSearchColumns(@Param("id") Long id, @Param("searchText") String searchText,
+							 @Param("locationSearch") String locationSearch);
+
 	/** Writes {@code to} on every job still in {@code from} whose {@code expiresAt} has passed. Returns the row count. */
 	@Modifying
 	@Query("""

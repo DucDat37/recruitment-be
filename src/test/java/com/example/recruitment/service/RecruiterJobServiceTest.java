@@ -232,7 +232,7 @@ class RecruiterJobServiceTest {
 		assertThat(job.getOpenings()).isEqualTo(1);
 		assertThat(job.getMinExperienceMonths()).isZero();
 		assertThat(job.getSearchText())
-				.isEqualTo("lap trinh vien java biet spring boot phat trien api cho he thong tuyen dung");
+				.isEqualTo("lap trinh vien java biet spring boot phat trien api cho he thong tuyen dung cong ty a");
 		assertThat(job.getLocationSearch()).isEqualTo("ha noi");
 
 		assertThat(response.status()).isEqualTo(JobStatus.DRAFT);

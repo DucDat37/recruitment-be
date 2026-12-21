@@ -15,9 +15,10 @@ final class JobText {
 	private JobText() {
 	}
 
-	/** Title, requirements and description in normalized form, separated by single spaces. */
-	static String searchText(String title, String requirements, String description) {
-		return SkillNormalizer.normalize(Stream.of(title, requirements, description)
+	/** Title, requirements, description and company name in normalized form, separated by single spaces. */
+	static String searchText(String title, String requirements, String description,
+							 String companyName) {
+		return SkillNormalizer.normalize(Stream.of(title, requirements, description, companyName)
 				.filter(Objects::nonNull)
 				.collect(Collectors.joining(" ")));
 	}
