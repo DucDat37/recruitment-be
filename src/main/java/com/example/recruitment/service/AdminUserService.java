@@ -43,6 +43,11 @@ public class AdminUserService {
 	public void updateStatus(Long userId, UserStatus status) {
 		User user = userRepository.findById(userId)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "Không tìm thấy người dùng"));
+		// Admins cannot lock each other or themselves, so the system never ends up without a usable admin.
+		if (user.getRole() == UserRole.ADMIN) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "ADMIN_STATUS_PROTECTED",
+					"Không thể đổi trạng thái tài khoản quản trị viên");
+		}
 		user.setStatus(status);
 		if (status != UserStatus.ACTIVE) {
 			refreshTokenRepository.revokeAllActiveByUserId(userId, LocalDateTime.now());
