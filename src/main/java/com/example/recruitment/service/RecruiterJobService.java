@@ -125,11 +125,12 @@ public class RecruiterJobService {
 	@Transactional
 	public RecruiterJobResponse create(Long userId, JobRequest request) {
 		RecruiterProfile profile = requireProfile(userId);
-		ensureNotSuspended(findCompany(profile.getCompanyId()));
+		Company company = findCompany(profile.getCompanyId());
+		ensureNotSuspended(company);
 		JobCategory category = validate(request);
 
 		Job job = new Job(profile.getCompanyId(), userId);
-		apply(job, request);
+		apply(job, request, company.getName());
 		// The slug ends with the id, which only exists after the insert: store a unique placeholder first.
 		job.setSlug(UUID.randomUUID().toString());
 		job = jobRepository.save(job);
@@ -180,11 +181,12 @@ public class RecruiterJobService {
 	@Transactional
 	public RecruiterJobResponse update(Long userId, Long jobId, JobRequest request) {
 		Job job = lockManageable(userId, jobId);
-		ensureNotSuspended(findCompany(job.getCompanyId()));
+		Company company = findCompany(job.getCompanyId());
+		ensureNotSuspended(company);
 		ensureEditable(job);
 		validate(request);
 		String oldTitle = job.getTitle();
-		apply(job, request);
+		apply(job, request, company.getName());
 		if (!job.getTitle().equals(oldTitle)) {
 			job.setSlug(slugFor(job.getTitle(), job.getId()));
 		}
@@ -341,7 +343,7 @@ public class RecruiterJobService {
 						"Không tìm thấy danh mục nghề."));
 	}
 
-	private static void apply(Job job, JobRequest request) {
+	private static void apply(Job job, JobRequest request, String companyName) {
 		job.setTitle(request.title().trim());
 		job.setDescription(request.description().trim());
 		job.setRequirements(trimToNull(request.requirements()));
@@ -357,7 +359,8 @@ public class RecruiterJobService {
 		job.setLocation(trimToNull(request.location()));
 		job.setOpenings(request.openings() == null ? 1 : request.openings());
 		job.setCategoryId(request.categoryId());
-		job.setSearchText(JobText.searchText(job.getTitle(), job.getRequirements(), job.getDescription()));
+		job.setSearchText(JobText.searchText(job.getTitle(), job.getRequirements(), job.getDescription(),
+				companyName));
 		job.setLocationSearch(JobText.normalizeOrNull(job.getLocation()));
 	}
 
