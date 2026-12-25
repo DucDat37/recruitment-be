@@ -11,4 +11,5 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /workspace/target/*.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75.0 -jar /app/app.jar"]
+# The DATETIME columns hold Vietnam local time, so LocalDateTime.now() must not depend on the host's zone (UTC on Render)
+ENTRYPOINT ["sh", "-c", "java -Duser.timezone=Asia/Ho_Chi_Minh -XX:MaxRAMPercentage=75.0 -jar /app/app.jar"]
