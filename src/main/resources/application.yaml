@@ -20,6 +20,10 @@ spring:
     username: ${DB_USERNAME:root}
     # Bắt buộc đặt biến môi trường DB_PASSWORD, không có giá trị mặc định
     password: ${DB_PASSWORD}
+    hikari:
+      # The DATETIME columns hold Vietnam local time, also those filled by DEFAULT CURRENT_TIMESTAMP (TiDB runs in UTC).
+      # The AI service sets the same session zone
+      connection-init-sql: SET time_zone = '+07:00'
 
   servlet:
     multipart:
@@ -36,6 +40,10 @@ spring:
       hibernate:
         dialect: com.example.recruitment.config.PlainForUpdateMySQLDialect
         format_sql: true
+        type:
+          # Send LocalDateTime as it is. Going through java.sql.Timestamp, the driver shifts it whenever the JVM zone
+          # differs from the zone in DB_URL
+          java_time_use_direct_jdbc: true
 
 app:
   # Frontend address used to build links in emails (email verification, password reset)

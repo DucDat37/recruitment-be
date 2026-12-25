@@ -50,6 +50,8 @@ Cấu hình nằm trong `src/main/resources/application.yaml`. Các giá trị n
 | `APP_CORS_ALLOWED_ORIGINS` | Các origin được phép gọi API từ trình duyệt, cách nhau bằng dấu phẩy, không có `/` ở cuối | `http://localhost:5173` |
 | `CLOUDINARY_URL` | Tài khoản Cloudinary lưu file CV, dạng `cloudinary://<api_key>:<api_secret>@<cloud_name>` (lấy ở Settings → API Keys). Gói Free cần bật "Allow delivery of PDF and ZIP files" trong Settings → Security | Trống: app vẫn chạy, chỉ API tải CV và xem CV trả 503 |
 
+Các cột `DATETIME` lưu giờ Việt Nam. Dockerfile đã đặt sẵn múi giờ này cho JVM; nếu chạy trực tiếp trên máy ở múi giờ khác, thêm tham số JVM `-Duser.timezone=Asia/Ho_Chi_Minh`.
+
 Trên IntelliJ, đặt biến môi trường trong **Run → Edit Configurations → Environment variables**, các biến cách nhau bằng dấu chấm phẩy:
 
 ```
