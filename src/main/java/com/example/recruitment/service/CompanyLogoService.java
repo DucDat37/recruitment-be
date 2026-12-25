@@ -42,7 +42,7 @@ public class CompanyLogoService {
 						"Bạn chưa thuộc công ty nào"));
 		if (!profile.getMembershipRole().canManageCompany()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "COMPANY_PERMISSION_DENIED",
-					"Chỉ chủ sở hữu hoặc quản trị viên của công ty mới được đổi logo");
+					"Chỉ chủ sở hữu hoặc quản lý của công ty mới được đổi logo");
 		}
 		Company company = companyRepository.findById(profile.getCompanyId())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COMPANY_NOT_FOUND",

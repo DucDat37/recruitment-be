@@ -176,7 +176,7 @@ public class CompanyJoinRequestService {
 						"Bạn chưa thuộc công ty nào"));
 		if (!profile.getMembershipRole().canManageCompany()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "COMPANY_PERMISSION_DENIED",
-					"Chỉ chủ sở hữu hoặc quản trị viên của công ty mới được duyệt yêu cầu gia nhập");
+					"Chỉ chủ sở hữu hoặc quản lý của công ty mới được duyệt yêu cầu gia nhập");
 		}
 		return profile;
 	}
