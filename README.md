@@ -130,6 +130,8 @@ Tắt `emailEnabled` thì không nhận email nghiệp vụ (kết quả duyệt
 | GET | `/api/companies/me/join-requests` | Danh sách yêu cầu gửi tới công ty (chỉ `OWNER` và `ADMIN` của công ty) |
 | POST | `/api/companies/me/join-requests/{id}/approve` | Chấp nhận yêu cầu, người gửi trở thành `MEMBER` |
 | POST | `/api/companies/me/join-requests/{id}/reject` | Từ chối yêu cầu, có thể kèm lý do |
+| GET | `/api/companies/me/members` | Danh sách thành viên công ty (chỉ `OWNER` và `ADMIN` của công ty) |
+| PATCH | `/api/companies/me/members/{userId}/role` | Đổi vai trò thành viên giữa `ADMIN` và `MEMBER` (chỉ `OWNER`) |
 | POST | `/api/recruiter/jobs` | Tạo tin tuyển dụng (nháp) |
 | GET | `/api/recruiter/jobs` | Danh sách tin của mình |
 | GET | `/api/recruiter/jobs/{id}` | Chi tiết tin của mình |

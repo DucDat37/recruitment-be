@@ -90,7 +90,7 @@ public class CompanyService {
 		RecruiterProfile profile = findProfile(userId);
 		if (!profile.getMembershipRole().canManageCompany()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "COMPANY_PERMISSION_DENIED",
-					"Chỉ chủ sở hữu hoặc quản trị viên của công ty mới được sửa thông tin công ty");
+					"Chỉ chủ sở hữu hoặc quản lý của công ty mới được sửa thông tin công ty");
 		}
 		Company company = findCompany(profile.getCompanyId());
 		if (company.getStatus() == CompanyStatus.SUSPENDED) {

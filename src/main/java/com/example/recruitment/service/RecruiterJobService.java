@@ -384,7 +384,7 @@ public class RecruiterJobService {
 		}
 		if (!job.getCreatedBy().equals(profile.getUserId()) && !profile.getMembershipRole().canManageCompany()) {
 			throw new ApiException(HttpStatus.FORBIDDEN, "JOB_PERMISSION_DENIED",
-					"Bạn chỉ quản lý được tin do mình tạo. Tin của người khác do chủ sở hữu hoặc quản trị viên công ty quản lý.");
+					"Bạn chỉ quản lý được tin do mình tạo. Tin của người khác do chủ sở hữu hoặc quản lý của công ty phụ trách.");
 		}
 	}
 

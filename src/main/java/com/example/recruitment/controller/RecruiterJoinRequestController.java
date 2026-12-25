@@ -40,7 +40,7 @@ public class RecruiterJoinRequestController {
 	public ApiResponse<JoinRequestResponse> create(@AuthenticationPrincipal AuthUser principal,
 												   @Valid @RequestBody CreateJoinRequestRequest request) {
 		return ApiResponse.success(joinRequestService.create(principal.id(), request),
-				"Gửi yêu cầu gia nhập công ty thành công. Đang chờ quản trị viên công ty duyệt.");
+				"Gửi yêu cầu gia nhập công ty thành công. Đang chờ chủ sở hữu hoặc quản lý công ty duyệt.");
 	}
 
 	@GetMapping("/join-requests")
